@@ -79,14 +79,15 @@ export function receiptParts(card, opts = {}) {
   else add(lr("No " + pad3(card.no || 0), when(card.at)));
   cut(); add(rule("-"));
   add("MARKS   ( ) today  * prediction");
-  all(wrap(B.time.q + " (years)", W, "  "));
-  all(yearsRows(card));
   add(NUMS);
   B.axes.forEach((ax, a) => {
     all(wrap((a + 1) + " " + ax.q, W, "  "));
     add(marksRow(card.today[a], card.prediction[a]));
   });
   add(NUMS);
+  // the years come last, as in the survey (since 2 Dec)
+  all(wrap(B.time.q + " (years)", W, "  "));
+  all(yearsRows(card));
   cut(); add(rule("-"));
   add("YOUR VIEW");
   all(wrap(text.today));
@@ -142,9 +143,9 @@ export function receiptParts(card, opts = {}) {
     cut(); add(""); add("- - - - - - cut here - - - - - -"); add("");
     add(lr("BOOTH COPY", opts.label ? "example" : "No " + pad3(card.no || 0)));
     all(wrap(titleOf(card), W));
-    all(yearsRows(card));
     add(NUMS);
     B.axes.forEach((_, a) => add(marksRow(card.today[a], card.prediction[a])));
+    all(yearsRows(card));
   }
   return P;
 }
