@@ -1,5 +1,5 @@
-// Survey, made for touch. It opens on the frame and the time frame, then asks four questions, each on
-// two lines (today and the prediction), then one last step: consent, an optional reason and
+// Survey, made for touch. It opens on the frame, asks four questions, each on two lines (today and
+// the prediction), then how soon (the years), then whether this is where they want it to go, then one last step: consent, an optional reason and
 // an optional tip of data (how long they have lived in the country, how much they work with
 // digital technology). The receipt follows on its own screen. One clear action per screen.
 import { BOOTH as B } from "./content.js";
@@ -21,9 +21,10 @@ const fresh = () => ({
 });
 let state = fresh();
 
-// The order of screens: the time frame, the four questions, the last step.
-// survey.html?time=after asks the time frame after the questions instead, to compare the two.
-const TIME_FIRST = new URLSearchParams(location.search).get("time") !== "after";
+// The order of screens: the frame, the four questions, the years, the wish, the last step.
+// Since 2 Dec the years are asked after the questions. survey.html?time=first asks them first,
+// on the opening screen under the frame, as before.
+const TIME_FIRST = new URLSearchParams(location.search).get("time") === "first";
 const REMIND = new URLSearchParams(location.search).get("remind") === "1";
 const FLOW = [];
 FLOW.push(TIME_FIRST ? { k: "time" } : { k: "frame" });   // either way the frame is read first
