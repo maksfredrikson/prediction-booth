@@ -11,7 +11,7 @@ const QUESTION = "Where is technology taking " + PLACE + "?";
 // One line per question of what is already happening in this country (drafts).
 const ALREADY = [
   "Some GP practices now sort your request with an app before a person reads it.",
-  "Self-service and AI now do tasks we used to need another person for.",
+  "Groceries and meals now arrive by app, packed and delivered by people you never meet.",
   "In the childcare benefits scandal, a risk model scored parents by nationality.",
   "A building permit can depend on what the national nitrogen model calculates."
 ];
@@ -47,7 +47,7 @@ export const BOOTH = {
       already: ALREADY[1],
       steps: [
         "people are held together by shared rituals: the same holidays, habits and stories",
-        "shared rituals still lead, but roles differ",
+        "shared rituals count most, each other's work a little",
         "shared rituals and relying on each other's work count equally",
         "relying on each other's work leads, and shared rituals count less",
         "people are held together by relying on each other's different work"
@@ -73,13 +73,13 @@ export const BOOTH = {
     {
       id: "decide", zine: "Tradition → Rationality",
       q: "What settles a public decision?",
-      l: "How it has always been done here", r: "Models and measurements",
+      l: "Local experience: how it has always been done here", r: "Models and measurements",
       already: ALREADY[3],
       steps: [
         "things are done as they always were",
-        "custom leads, and numbers can adjust it",
-        "custom and numbers are weighed equally",
-        "numbers lead, and custom is consulted",
+        "experience leads, and numbers can adjust it",
+        "experience and numbers are weighed equally",
+        "numbers lead, and experience is consulted",
         "models and measurements decide everything"
       ],
       toLeft: "Decisions feel like ours, and evidence cannot correct them.",
