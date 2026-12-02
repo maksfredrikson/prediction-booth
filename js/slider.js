@@ -1,4 +1,4 @@
-// The years slider: one dot dragged along a line, from 0 at one end to ∞ at the other.
+// The years slider: one dot dragged along a line, from the nearest stop at one end to the farthest at the other.
 // It moves freely under the finger and settles on the nearest named stop when let go.
 // The dot grows the further ahead it is dragged: the same solid dot as a prediction mark.
 import { el } from "./dots.js";

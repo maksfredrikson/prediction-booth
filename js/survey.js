@@ -96,7 +96,7 @@ function scaleScreen(a) {
     name.append(el("i", "key " + keyCls), document.createTextNode(labelText));
     label.append(name);
     if (promptText) label.append(el("div", "line__ask", promptText));
-    // the years are one dot dragged from 0 to ∞; the questions are five dots to tap
+    // the years are one dot dragged from 5 to 30; the questions are five dots to tap
     const scale = isTime
       ? createSlider({ label: B.time.q, labels: B.time.labels, texts: B.time.phrases, onPick: i => { set(i); paint(); } })
       : createScale({ label: labelText + (promptText ? ": " + promptText : ""), onPick: i => { set(i); paint(); } });
@@ -112,8 +112,7 @@ function scaleScreen(a) {
       else scale.set(key === "pred" ? { today: null, pred: i, mode: "pred" } : { today: i, pred: null, mode: "today" });
       cap.textContent = "";
       if (i == null) { cap.append(el("p", "muted", isTime ? "Drag the dot." : "Tap a step. Its meaning shows here.")); return; }
-      if (isTime) cap.append(el("p", "", i === 1 ? "Now. It is already happening." : i === B.time.labels.length ? "Never. It does not get there."
-        : B.time.phrases[i - 1].charAt(0).toUpperCase() + B.time.phrases[i - 1].slice(1) + "."));
+      if (isTime) cap.append(el("p", "", B.time.phrases[i - 1].charAt(0).toUpperCase() + B.time.phrases[i - 1].slice(1) + "."));
       else cap.append(el("div", "line__step", "Step " + i + " of " + B.steps), el("p", "", "A country where " + ax.steps[i - 1] + "."));
     };
     return { row, get, set, paintLine };

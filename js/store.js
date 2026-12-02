@@ -42,15 +42,21 @@ export function clean(c) {
 
 const newId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
 
-export function load() {
+function raw() {
   try {
     const all = JSON.parse(localStorage.getItem(KEY) || "[]");
-    return Array.isArray(all) ? all.map(clean).filter(Boolean) : [];
+    return Array.isArray(all) ? all : [];
   } catch (e) { return []; }
 }
 
+export const load = () => raw().map(clean).filter(Boolean);
+
+// Cards that no longer fit the current version, such as a years stop that was removed (0 and
+// infinity, until 2 Dec). They are not shown, but they stay stored and go out with an export.
+export const older = () => raw().filter(c => !clean(c));
+
 function save(cards) {
-  try { localStorage.setItem(KEY, JSON.stringify(cards)); return true; } catch (e) { return false; }
+  try { localStorage.setItem(KEY, JSON.stringify(older().concat(cards))); return true; } catch (e) { return false; }
 }
 
 export function add(card) {
@@ -83,7 +89,7 @@ export function addEmail(email) {
 
 export function exportFile() {
   const cards = load();
-  const data = { booth: "Prediction Booth", version: 2, scale: BOOTH.steps, exported: new Date().toISOString(), cards, emails: loadEmails() };
+  const data = { booth: "Prediction Booth", version: 2, scale: BOOTH.steps, exported: new Date().toISOString(), cards, older: older(), emails: loadEmails() };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);

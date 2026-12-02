@@ -48,7 +48,7 @@ function periods() {
     box.appendChild(b);
   };
   chip(0, "All", cards.length);
-  B.time.labels.forEach((l, k) => chip(k + 1, k === 0 ? "Now" : k === B.time.labels.length - 1 ? "Never" : l + " years", cards.filter(c => c.years === k + 1).length));
+  B.time.labels.forEach((l, k) => chip(k + 1, l + " " + B.time.unit, cards.filter(c => c.years === k + 1).length));
   const n = shown().length;
   $("period-note").textContent = period
     ? "Showing " + n + " of " + cards.length + " cards: predictions for " + B.time.phrases[period - 1] + "."

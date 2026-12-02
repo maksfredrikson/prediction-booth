@@ -1,6 +1,6 @@
 // Invented cards, so Explore is not empty before the booth has visitors.
 // They are made up, not answers from real people, and the page labels them as invented.
-// Marks are on the five-step scale; the third number is the stop on the years slider (1 = 0 years, 6 = never).
+// Marks are on the five-step scale; the third number is the stop on the years slider (1 = 5 years, 6 = 30 years).
 const rows = [
   [[2, 3, 2, 4], [4, 4, 4, 4], 3, "every service I use moved online"],
   [[3, 4, 3, 4], [4, 4, 4, 5], 4, "budgets already follow the numbers"],
