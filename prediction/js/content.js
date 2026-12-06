@@ -1,4 +1,4 @@
-// The single content source for the site, the receipt and the paper card (paper/card.html).
+// The single content source for the site and the paper card (paper/card.html).
 // Five steps on every scale. Each step description completes "a country where ...".
 // Wording as decided on 26 Nov 2026: the booth asks about the impact of technology on
 // society, run locally. Drafts until the wording is frozen after the pilot of 2 Dec.
@@ -114,10 +114,10 @@ export const BOOTH = {
     stops: 5,
     l: "worried", r: "hopeful"
   },
-  // The prediction sentence on the receipt; {where} is replaced by the chosen steps.
+  // The prediction sentence of a card's text; {where} is replaced by the chosen steps.
   predict: "You predict that it will be a country where {where}.",
   // Asked once, after the prediction: the gap between what a visitor predicts and what they
-  // want. Shown on the receipt and kept with the card. [value kept, label shown]
+  // want. Kept with the card. [value kept, label shown]
   wish: {
     q: "Is this where you want it to go?",
     options: [["yes", "Yes"], ["partly", "Partly"], ["no", "No"]]

@@ -1,13 +1,17 @@
 // Survey, made for touch. It opens on the frame, asks four questions, each on two lines (today and
 // the prediction), then how they feel about it, then whether this is where they want it to go, then one last step: consent, an optional reason and
 // an optional tip of data (how long they have lived in the country, how much they work with
-// digital technology). The receipt follows on its own screen. One clear action per screen.
+// digital technology). Then the card: its dots as on the wall, and the text the booth makes of
+// them. Since 6 Dec the booth scans paper cards and prints nothing; an answer given here is sent
+// to the talk server (talk/config.js) and joins the cards, or, while it is not connected, says so
+// and stays on this device. One clear action per screen.
 import { BOOTH as B } from "./content.js";
-import { complete } from "./compose.js";
 import { el, feelEnd } from "./dots.js";
 import { createScale } from "./scale.js";
-import { add, addEmail, validEmail, pref } from "./store.js";
-import { receiptParts, receiptView, armPrint, disarmPrint } from "./receipt.js";
+import { add, addEmail, validEmail } from "./store.js";
+import { complete, compose, titleOf } from "./compose.js";
+import { rows, key } from "./rows.js";
+import { API } from "../talk/config.js";
 
 // Until the site has a store of its own (planned with the move to other hosting), an email
 // typed here stays on the device. The sign-up says so. Set to true once addresses are delivered.
@@ -64,7 +68,6 @@ function go(n) {
 function render() {
   const f = FLOW[pos];
   view = null;
-  disarmPrint();
   if (f.k === "frame") frameScreen();
   else if (f.k === "wish") wishScreen();
   else if (f.k === "feel") view = scaleScreen(null);
@@ -213,15 +216,15 @@ function lastScreen() {
   email.i.type = "email"; email.i.inputMode = "email"; email.i.autocomplete = "email";
   const keep = () => { state.because = because.i.value; state.email = email.i.value.trim(); };
 
-  const give = button("Donate my view", "btn", "", () => { keep(); donate(); });
+  const give = button("Add my card", "btn", "", () => { keep(); donate(); });
   const hint = el("p", "note");
   const ready = () => {
     const badMail = email.i.value.trim() !== "" && !validEmail(email.i.value);
     give.disabled = state.consent == null || badMail;
     hint.textContent = badMail ? "That email does not look complete. Fix it or clear the field."
-      : state.consent == null ? "Answer the consent question to donate."
+      : state.consent == null ? "Answer the consent question to add your card."
       : state.consent ? "Ready. Shown without your name: there is no name to show."
-      : "Ready. Your view still counts at the booth; it will not appear in the publication.";
+      : "Ready. Your card still counts among the cards; it will not appear in the publication.";
   };
   const actions = el("div", "actions");
   actions.append(give, button("Back", "linkbtn", "back", () => { keep(); go(pos - 1); }));
@@ -229,7 +232,7 @@ function lastScreen() {
   ready();
 
   mount(stack("stack--l wide",
-    head(STEPS, "Last step", "Consent, then donate"),
+    head(STEPS, "Last step", "Consent, then add your card"),
     stack("",
       el("p", "lead", "A photo of my card, my marks and my words may be shown, without my name, in a master's research publication."),
       choices("Your consent", [[true, "Yes, they may be shown"], [false, "No, keep them out of the publication"]], state.consent, v => { state.consent = v; ready(); })),
@@ -250,14 +253,70 @@ function lastScreen() {
 
 function donate() {
   if (!complete(state) || state.consent == null || state.wish == null) { go(0); return; }
-  const saved = add({ ...state, frame: B.frame });   // the card keeps the frame it was given under, never the email
-  const mailed = state.email ? addEmail(state.email) : false;
-  const card = saved || { ...state, frame: B.frame, at: new Date().toISOString() };
+  const answer = { ...state, frame: B.frame };
+  const saved = add(answer);   // a copy on this device; never the email
+  if (state.email) addEmail(state.email);
+  const card = saved || { ...answer, at: new Date().toISOString() };
   state = fresh();
-  showResult(card, saved ? { saved: true, mailed } : { saved: false, label: "NOT SAVED", title: "Your view", note: "This browser refused to save the answer, so it is shown once and not kept." });
+  showResult(card, { mine: true });
+  send(answer);
 }
 
-// ---- the receipt: its own screen, one unbroken strip ---------------------------------
+// ---- sending: the talk server keeps online answers apart from the scanned cards ----------
+// POST <API>/talk/online -> {id, no}; DELETE <API>/talk/online/<id> removes it. The id stays on
+// this device only, so the answer can be deleted from here.
+const SENT = "prediction-booth-online-answers";
+const sentIds = () => { try { return JSON.parse(localStorage.getItem(SENT) || "[]"); } catch (e) { return []; } };
+const keepId = id => { try { localStorage.setItem(SENT, JSON.stringify([...sentIds(), { id, day: new Date().toISOString().slice(0, 10) }])); } catch (e) {} };
+const dropId = id => { try { localStorage.setItem(SENT, JSON.stringify(sentIds().filter(x => x.id !== id))); } catch (e) {} };
+
+async function send(a) {
+  const say = sending();
+  if (!API) { say("off"); return; }
+  say("busy");
+  try {
+    const body = { today: a.today, prediction: a.prediction, feel: a.feel, wish: a.wish, consent: a.consent === true,
+      because: a.because || "", lived: a.lived, tech: a.tech, frame: a.frame };
+    const r = await fetch(API + "/talk/online", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body), credentials: "omit", referrerPolicy: "no-referrer" });
+    if (!r.ok) throw new Error("status " + r.status);
+    const d = await r.json();
+    keepId(d.id);
+    say("sent", d);
+  } catch (e) { say("failed"); }
+}
+// the line under the card that says where the answer went
+let sending = () => () => {};
+function statusBox() {
+  const box = el("div", "stack stack--s");
+  sending = () => (what, d) => {
+    box.textContent = "";
+    if (what === "off") box.append(el("p", "note", "Not connected yet: nothing is sent, so this card does not count yet. It stays on this device."));
+    if (what === "busy") box.append(el("p", "note", "Adding your card…"));
+    if (what === "failed") box.append(el("p", "note", "Your card could not be sent just now, so it does not count yet. It stays on this device."));
+    if (what === "sent") {
+      box.append(el("p", "", "Your card now counts among the cards" + (d && d.no ? ", as online card " + String(d.no).padStart(3, "0") : "") + "."),
+        button("Delete my card", "linkbtn", "", () => remove(d.id, box)));
+    }
+  };
+  return box;
+}
+async function remove(id, box) {
+  box.textContent = "";
+  box.append(el("p", "note", "Deleting…"));
+  try {
+    const r = await fetch(API + "/talk/online/" + encodeURIComponent(id), { method: "DELETE", credentials: "omit", referrerPolicy: "no-referrer" });
+    if (!r.ok && r.status !== 404) throw new Error("status " + r.status);
+    dropId(id);
+    box.textContent = "";
+    box.append(el("p", "", "Deleted. Your card no longer counts."));
+  } catch (e) {
+    box.textContent = "";
+    box.append(el("p", "note", "It could not be deleted just now. Try again later."), button("Try again", "linkbtn", "", () => remove(id, box)));
+  }
+}
+
+// ---- the card: its dots, as on the wall, and the text the booth makes of them --------------
 function presetChips(active) {
   const chips = el("div", "chips");
   B.presets.forEach((pr, k) => {
@@ -272,44 +331,30 @@ function presetChips(active) {
 
 function showResult(card, meta) {
   view = null;
-  const pad3 = n => String(n).padStart(3, "0");
-  const copyBox = el("input"); copyBox.type = "checkbox"; copyBox.checked = pref.get("booth-copy", "0") === "1";
-  const copy = el("label", "tick small");
-  copy.append(copyBox, el("span", "", "Also print the booth's copy for the roll"));
-
-  const paper = el("div", "paper");
-  const fill = () => {
-    const parts = receiptParts(card, { label: meta.saved ? null : (meta.label || "EXAMPLE - NOT SAVED"), boothCopy: copyBox.checked, mailed: meta.mailed });
-    paper.textContent = "";
-    paper.appendChild(receiptView(parts));
-    armPrint(parts.map(p => p.t));
-  };
-  copyBox.addEventListener("change", () => { pref.set("booth-copy", copyBox.checked ? "1" : "0"); fill(); });
-  fill();
-
-  const again = () => {
-    if (meta.saved) { location.href = "index.html"; return; }     // next visitor: back to the landing page
-    state = fresh(); history.replaceState(null, "", location.pathname); go(0);
-  };
+  const again = () => { state = fresh(); history.replaceState(null, "", location.pathname); go(0); };
   const actions = el("div", "actions");
-  if (meta.saved) actions.append(button("Print receipt", "btn", "print", () => window.print()), button("Next visitor: start again", "linkbtn", "", again));
-  else actions.append(button("Answer yourself", "btn", "next", again), button("Print this receipt", "linkbtn", "print", () => window.print()));
-  const see = meta.preset != null ? link("scenarios.html#" + (meta.preset + 1), "Back to scenarios") : link("index.html#explore", "See all cards");
-  see.className = "linkbtn";
-  actions.append(see);
+  const see = meta.preset != null ? link("scenarios.html#" + (meta.preset + 1), "Back to scenarios") : link("index.html#explore", "See every card");
+  if (meta.mine) { see.className = "btn"; actions.append(see); }
+  else { see.className = "linkbtn"; actions.append(button("Answer yourself", "btn", "next", again), see); }
 
-  const top = meta.saved
-    ? stack("", stack("stack--s", el("div", "kicker", "Donated, No " + pad3(card.no)), el("h1", "big", "Thank you. Here is your receipt.")), actions)
-    : stack("", stack("stack--s", el("div", "kicker", "Example, not saved"), el("h1", "big", meta.title)),
+  const top = meta.mine
+    ? stack("", stack("stack--s", el("div", "kicker", "Your card"), el("h1", "big", "Thank you.")), statusBox(), actions)
+    : stack("", stack("stack--s", el("div", "kicker", "Example, not sent"), el("h1", "big", meta.title)),
         el("p", "lead", meta.note), meta.preset != null ? presetChips(meta.preset) : null, actions);
-  // a small note in context: where the text on the receipt comes from
+
+  const text = compose(card);
+  const words = stack("stack--s text",
+    el("div", "kicker", "What the booth makes of it"),
+    el("h2", "big big--s", titleOf(card)),
+    el("p", "", text.today), el("p", "", text.prediction), el("p", "", (text.priceLead ? text.priceLead + " " : "") + text.price));
+  // a small note in context: where the text comes from
   const info = el("details", "info");
   info.append(el("summary", "", "How this text is made"));
-  const why = el("p", "", "The text on the receipt is put together from sentences written in advance: one for each step you chose, and a line on what your biggest move costs. ");
+  const why = el("p", "", "It is put together from sentences written in advance: one for each step you chose, and a line on what your biggest move costs. ");
   why.append(link("about.html#how", "The three rules"), ".");
   info.append(why);
 
-  mount(stack("stack--l", top, stack("stack--s", info, paper, copy)));
+  mount(stack("stack--l wide", top, rows([card], { one: true, feel: !!card.feel }), key({ colours: false, shift: false }), stack("stack--s", words, info)));
 }
 
 function usePreset(k) {
@@ -317,8 +362,8 @@ function usePreset(k) {
   if (!pr) return;
   const mid = Math.ceil(B.steps / 2);
   showResult({ today: [mid, mid, mid, mid], prediction: pr.pred.slice(), feel: null, frame: B.frame, at: new Date().toISOString() },
-    { saved: false, preset: k, title: pr.name,
-      note: "A scenario shown as a receipt: today sits in the middle of every scale, and the prediction is this scenario." +
+    { preset: k, title: pr.name,
+      note: "A scenario shown as a card: today sits in the middle of every scale, and the prediction is this scenario." +
         (pr.text ? " From the zine: " + pr.text : "") });
 }
 
@@ -339,7 +384,7 @@ const qs = new URLSearchParams(location.search);
 const digits = (qs.get("m") || "").replace(/[^1-9]/g, "").split("").map(Number);
 if (digits.length === 9 && digits.slice(0, 8).every(v => v <= B.steps) && digits[8] <= B.feel.stops) {
   showResult({ today: digits.slice(0, 4), prediction: digits.slice(4, 8), feel: digits[8], frame: B.frame, at: new Date().toISOString() },
-    { saved: false, title: "An answer from a link", note: "Opened from a link. Nothing is saved." });
+    { title: "An answer from a link", note: "Opened from a link. Nothing is saved or sent." });
 } else if (qs.get("preset") !== null && B.presets[parseInt(qs.get("preset"), 10)]) {
   usePreset(parseInt(qs.get("preset"), 10));
 } else render();

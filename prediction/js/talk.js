@@ -8,7 +8,7 @@
 // and must not change.
 import { BOOTH as B } from "./content.js";
 import { el } from "./dots.js";
-import { marksRow, feelRows, wrap, NUMS, W } from "./receipt.js";
+import { rows } from "./rows.js";
 import { API } from "../talk/config.js";
 
 const qs = new URLSearchParams(location.search);
@@ -59,14 +59,10 @@ function choices(label, options, current, onPick) {
   return group;
 }
 
-// ---- the card's dots, as on the receipt ---------------------------------------------
+// ---- the card's dots, drawn as on the wall, in the colours read from the photo ---------------
 function dots(m) {
-  const lines = ["( ) today  * prediction", NUMS];
-  B.axes.forEach((ax, a) => { lines.push(...wrap((a + 1) + " " + ax.q, W, "  "), marksRow(m.today[a], m.prediction[a])); });
-  if (m.feel) lines.push(NUMS, ...wrap(B.feel.q, W, "  "), ...feelRows(m));
-  const box = el("div", "paper");
-  box.append(el("div", "receipt", lines.join("\n")));
-  return box;
+  const colours = s.look && s.look.colours && s.look.colours.now;
+  return rows([{ id: "now", today: m.today, prediction: m.prediction, feel: m.feel, colours }], { one: true, feel: !!m.feel });
 }
 
 // Which dots differ between the booth scan and the photo: [{ label, from, to }]

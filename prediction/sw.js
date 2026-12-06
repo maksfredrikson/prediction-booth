@@ -1,10 +1,11 @@
 // Offline cache. Network first, so a new version shows at once when online;
 // the cached copy answers when the network is off or slow.
-const CACHE = "prediction-booth-v34";
+const CACHE = "prediction-booth-v35";
 const ASSETS = [
-  "./", "index.html", "survey.html", "scenarios.html", "about.html", "explore.html", "css/site.css",
-  "js/content.js", "js/compose.js", "js/dots.js", "js/pattern.js", "js/scale.js", "js/store.js", "js/receipt.js",
-  "js/chrome.js", "js/survey.js", "js/explore.js", "js/scenarios.js", "js/invented.js"
+  "./", "index.html", "survey.html", "scenarios.html", "about.html", "css/site.css",
+  "js/content.js", "js/compose.js", "js/dots.js", "js/rows.js", "js/scale.js", "js/store.js",
+  "js/chrome.js", "js/survey.js", "js/explore.js", "js/scenarios.js", "talk/config.js",
+  "cards/rotterdam.json", ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => "cards/rotterdam/card-" + n + ".jpg")
 ];
 
 self.addEventListener("install", e => {

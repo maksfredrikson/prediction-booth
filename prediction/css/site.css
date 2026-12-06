@@ -1,7 +1,8 @@
-/* Prediction Booth. One stylesheet for Survey, Explore, About and the printed receipt.
+/* Prediction Booth. One stylesheet for Survey, Explore, Scenarios, About and the talk page.
    Layout: a plain navigation column on the left, one wide working area on the right.
    One kind of information per screen, one clear action per screen.
-   Type and marks follow the receipt: one monospace face, ink on paper, no colour. */
+   Type and marks follow the projected wall (css/wall.css): one monospace face, ink on a dark
+   ground; colour only for the stickers of scanned cards. */
 
 :root {
   /* dark is the default look */
@@ -70,7 +71,6 @@ button, input { font: inherit; color: inherit; }
 .small, .note { font-size: 13px; }
 .muted, .note { color: var(--muted); }
 .text p + p { margin-top: 1.2em; }
-.tag { display: inline-block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; background: var(--ink); color: var(--bg); padding: 1px 7px; }
 
 /* ---- one clear action ----------------------------------------------------- */
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
@@ -92,7 +92,6 @@ button, input { font: inherit; color: inherit; }
 .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .chip[disabled] { opacity: .35; cursor: default; }
 .chip { white-space: pre; }
-.chip__n { margin-left: 10px; opacity: .6; }
 
 .choices { display: flex; flex-wrap: wrap; gap: 12px; }
 .choice { display: inline-flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 24px; border: 1px solid var(--ink); background: transparent; cursor: pointer; font-size: 16px; text-align: left; }
@@ -136,8 +135,6 @@ button, input { font: inherit; color: inherit; }
 .key { display: inline-block; border-radius: 50%; flex: none; }
 .key--today { width: 18px; height: 18px; background: var(--ht) 0 0 / 5px 5px, var(--ht) 2.5px 2.5px / 5px 5px; }
 .key--pred { width: 10px; height: 10px; background: var(--ink); }
-.key--bar-t { width: 14px; height: 14px; border-radius: 0; border: 1px solid var(--ink); background: var(--ht) 0 0 / 5px 5px, var(--ht) 2.5px 2.5px / 5px 5px; }
-.key--bar-p { width: 6px; height: 14px; border-radius: 0; background: var(--ink); }
 
 /* the scale: the whole width of the working area is the control */
 .scale { user-select: none; -webkit-user-select: none; }
@@ -181,14 +178,7 @@ button, input { font: inherit; color: inherit; }
 .desc p { font-size: 19px; line-height: 1.45; max-width: 40em; }
 
 /* an answer as five labelled rows (in the card view of Explore) */
-.prow + .prow { margin-top: 20px; padding-top: 20px; border-top: 1px dashed var(--line); }
-.prow__name { font-weight: 700; margin-bottom: 4px; }
-.prow__cap { min-height: 3em; margin-top: 8px; font-size: 14px; }
 
-/* ---- the receipt: its own screen, one unbroken strip that scrolls with the page ---- */
-.paper { background: var(--paper); padding: 40px 36px 56px; border: 1px solid var(--line); width: fit-content; max-width: 100%; }
-.receipt { font-size: 16px; line-height: 1.35; white-space: pre; width: 32ch; }
-.rsec--total { font-weight: 700; }
 /* a small note in context: an "i" in a ring that opens a few lines of explanation */
 .info { max-width: 44ch; font-size: 14px; color: var(--muted); }
 .info summary { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; list-style: none; }
@@ -196,30 +186,7 @@ button, input { font: inherit; color: inherit; }
 .info summary::before { content: "i"; display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 12px; font-weight: 700; }
 .info summary:hover, .info[open] summary { color: var(--ink); }
 .info p { margin: 0 0 12px 30px; color: var(--ink); }
-.rl { display: block; min-height: 1.35em; }
 
-/* ---- explore ----------------------------------------------------------------- */
-.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 56px 64px; }
-.chart__name { font-weight: 700; min-height: 3.1em; }
-.chart__cap { min-height: 4.2em; margin-top: 12px; font-size: 13px; color: var(--muted); }
-.chart__cap b { color: var(--ink); font-weight: 400; }
-.bars { --up: 72px; --down: 72px; display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); position: relative; }
-.bars--time { --up: 0px; }
-.bars::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--up) + 1.55em); border-top: 1px solid var(--ink); }
-.bcell { display: grid; grid-template-rows: calc(var(--up) + 1.55em) calc(var(--down) + 1.55em); justify-items: center; border: 0; background: none; padding: 0; cursor: pointer; font-size: 13px; }
-.bars--time .bcell { grid-template-rows: 1.55em calc(var(--down) + 1.55em); }
-.bcell.is-on { background: var(--soft); }
-@media (hover: hover) { .bcell:hover { background: var(--soft); } }
-.bup, .bdown { display: flex; flex-direction: column; align-items: center; }
-.bup { justify-content: flex-end; }
-.bup i { width: 24px; height: calc(var(--up) * var(--s)); border: 1px solid var(--ink); border-bottom: 0; background: var(--ht) 0 0 / 5px 5px, var(--ht) 2.5px 2.5px / 5px 5px; }
-.bdown i { width: 10px; height: calc(var(--down) * var(--s)); background: var(--ink); }
-.bup b, .bdown b { font-weight: 400; line-height: 1.55; }
-.bnums { display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); text-align: center; font-size: 13px; color: var(--muted); }
-.chart .poles { font-size: 13px; color: var(--muted); margin-top: 4px; }
-.rollgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
-.rollcard { display: block; padding: 18px 16px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; text-align: left; white-space: pre; font-size: 13px; line-height: 1.35; overflow: hidden; }
-.rollcard:hover { border-color: var(--ink); }
 dialog.card { width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 40px clamp(20px, 5vw, 48px); border: 1px solid var(--ink); background: var(--bg); color: var(--ink); }
 dialog.card::backdrop { background: rgba(0, 0, 0, .6); }
 .dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
@@ -236,8 +203,6 @@ dialog.card::backdrop { background: rgba(0, 0, 0, .6); }
 .steps { counter-reset: r; list-style: none; padding: 0; display: flex; flex-direction: column; gap: 14px; max-width: 64ch; }
 .steps li { counter-increment: r; display: grid; grid-template-columns: 3ch 1fr; }
 .steps li::before { content: counter(r); font-weight: 700; }
-.prices { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; font-size: 14px; }
-.prices div span { display: block; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
 .plain-list { padding-left: 2ch; list-style: "- "; max-width: 64ch; }
 .plain-list li + li { margin-top: 6px; }
 
@@ -267,29 +232,13 @@ dialog.card::backdrop { background: rgba(0, 0, 0, .6); }
   .btn { flex: 1 1 100%; }
   .choice { flex: 1 1 100%; }
   .progress i { flex: 1; width: auto; }
-  .prices { grid-template-columns: 1fr; gap: 16px; }
   .lens__row { grid-template-columns: 1fr; row-gap: 6px; }
   .lens__row--head { display: none; }
   .lens__row span[data-label]::before { content: attr(data-label) ": "; display: inline; width: auto; height: auto; margin: 0; border-radius: 0; background: none; color: var(--muted); }
-  .paper { padding: 28px 0 40px; border-left: 0; border-right: 0; margin: 0 -16px; width: auto; max-width: none; }
-  .receipt { font-size: 14px; margin: 0 auto; }
-  .charts { gap: 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
-}
-
-/* ---- print: only the receipt, 58 mm roll, 32 characters ---------------------------- */
-#print-root { display: none; }
-@media print {
-  html.print-receipt, html.print-receipt body { background: #fff; display: block; height: auto; min-height: 0; margin: 0; padding: 0; }
-  html.print-receipt body > *:not(#print-root) { display: none !important; }
-  html.print-receipt #print-root {
-    display: block; margin: 0; padding: 3mm 5mm 0; width: 58mm;
-    font-family: Menlo, Consolas, "Courier New", monospace; font-size: 2.45mm; line-height: 1.25;
-    color: #000; background: #fff; white-space: pre; overflow: hidden;
-  }
 }
 
 /* ---- the talk page (talk/): one column, phone first, no navigation ------------------ */
@@ -299,7 +248,65 @@ body.solo { display: block; }
 .solo .choices { flex-direction: column; }
 .solo .choice { width: 100%; }
 .solo .btn { width: 100%; justify-content: center; }
-.solo .paper { padding: 20px 16px 24px; }
-.solo .receipt { font-size: min(16px, 4.1vw); }
 .photo-in { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .moved { display: flex; flex-direction: column; gap: 4px; padding-left: 0; list-style: none; }
+
+/* ---- cards as dots, in the projected wall's style (js/rows.js, after css/wall.css ?look=poster) ---- */
+.rows { display: flex; flex-direction: column; gap: 10px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 24px; }
+.row + .row { padding-top: 14px; border-top: 1px dashed var(--line); }
+.row__q { grid-column: 1 / -1; font-weight: 700; line-height: 1.3; }
+.row__q b { color: var(--muted); font-weight: 500; margin-right: 0.8em; }
+.row__chart { grid-column: 1 / -1; width: 100%; display: block; overflow: visible; }
+.row__poles { display: contents; }
+.row__poles span { font-size: 13px; line-height: 1.35; color: var(--muted); }
+.row__poles span:last-child { text-align: right; }
+.rows--one { gap: 6px; }
+.rows--one .row + .row { padding-top: 8px; }
+.rows--one .row__q { font-size: 14px; }
+.rows--bare .row + .row { border-top: 0; padding-top: 0; }
+.rows--bare { gap: 0; }
+svg .axis { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+svg .step { fill: var(--bg); stroke: var(--ink); stroke-width: 1.5; }
+svg .today { fill: url(#ht); stroke: var(--ink); stroke-width: 1.5; }
+svg .pred, svg .ink { fill: var(--ink); }
+/* a dot in its sticker's colour: a thin ring of background keeps piled dots apart */
+svg .sticker { stroke: var(--bg); stroke-width: 2; }
+:root[data-theme="light"] svg .sticker { stroke: var(--ink); stroke-width: 1; }
+svg .arrow { stroke: var(--ink); fill: none; stroke-linecap: round; }
+svg .arrowhead { fill: var(--ink); }
+svg .none { fill: var(--muted); font-family: var(--font); font-size: 13px; text-anchor: middle; }
+
+/* the key, as on the wall: two dots, the sticker colours, the shift */
+.dotkey { display: flex; flex-wrap: wrap; gap: 10px 32px; font-size: 13px; color: var(--muted); }
+.dotkey__item { display: inline-flex; align-items: center; gap: 10px; }
+.dotkey svg { width: 20px; height: 20px; flex: none; }
+.dotkey svg .today, .dotkey svg .pred { fill: var(--ink); stroke: none; }
+.dotkey__colours { display: inline-flex; gap: 3px; }
+.dotkey__colours i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+/* which cards: a small ring before each place, a filled dot before the one shown (as the wall and the navigation) */
+.places { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.places button { font: inherit; font-size: 17px; color: var(--muted); background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; }
+.places button::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid currentColor; }
+.places button:hover { color: var(--ink); }
+.places button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+.places button[aria-pressed="true"]::before { width: 13px; height: 13px; background: var(--ink); border-color: var(--ink); }
+.detail { color: var(--muted); }
+
+/* the cards themselves: photos of the paper cards, or a card drawn from its dots */
+.cardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 180px), 1fr)); gap: 20px 16px; }
+.cardtile { display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; color: var(--muted); font-size: 13px; }
+.cardtile img { width: 100%; height: auto; display: block; border: 1px solid var(--line); }
+.cardtile .rows { border: 1px solid var(--line); padding: 12px 10px; aspect-ratio: 480 / 677; justify-content: center; background: var(--paper); }
+.cardtile:hover img, .cardtile:hover .rows { border-color: var(--ink); }
+.cardtile:hover { color: var(--ink); }
+.cardview { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: 32px; margin-top: 28px; align-items: start; }
+.cardview--nophoto { grid-template-columns: minmax(0, 1fr); }
+.cardview__photo { width: 100%; height: auto; display: block; border: 1px solid var(--line); }
+dialog.card { width: min(980px, calc(100vw - 24px)); }
+@media (max-width: 860px) {
+  .cardview { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .cardview__photo { max-width: 340px; }
+  .row__poles span { font-size: 12px; }
+}

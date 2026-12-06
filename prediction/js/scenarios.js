@@ -4,7 +4,7 @@
 import { BOOTH as B } from "./content.js";
 import { list } from "./compose.js";
 import { el } from "./dots.js";
-import { patternNamed } from "./pattern.js";
+import { rows } from "./rows.js";
 
 const nav = document.getElementById("scenario-nav");
 const box = document.getElementById("scenario");
@@ -20,13 +20,12 @@ function show(k) {
   head.append(el("div", "kicker", pr.src === "zine" ? "From the zine" : "A point on the scale"), el("h1", "big", pr.name));
   if (pr.text) head.append(el("p", "muted", pr.text));
   const text = el("p", "lead", "A country where " + list(pr.pred.map((v, a) => B.axes[a].steps[v - 1])) + ".");
-  const rows = el("div");
-  rows.append(patternNamed({ today: [null, null, null, null], prediction: pr.pred, feel: null }));
-  const open = el("a", "btn btn--plain btn--s", "Open as a receipt");
+  const dots = rows([{ id: "scenario-" + k, today: [null, null, null, null], prediction: pr.pred, feel: null }], { one: true, feel: false });
+  const open = el("a", "btn btn--plain btn--s", "Open as a card");
   open.href = "survey.html?preset=" + k;
   const actions = el("div", "actions");
   actions.append(open);
-  wrap.append(head, text, rows, actions);
+  wrap.append(head, text, dots, actions);
   box.appendChild(wrap);
   history.replaceState(null, "", "#" + (k + 1));
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prediction Booth</title>
-<meta name="description" content="Where is technology taking the Netherlands? Four questions: how you see the country today and where you think it is going. You get a donation receipt, and your view joins everyone else's.">
+<meta name="description" content="Where is technology taking the Netherlands? Four questions: how you see the country today and where you think it is going. Every card, side by side.">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23111'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23f4f2ee'/%3E%3C/svg%3E">
 <script>try { if (localStorage.getItem("prediction-booth-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}</script>
@@ -29,59 +29,36 @@
       <div class="kicker">Hi</div>
       <h1 class="big" id="hero-h" data-line>Where is technology taking the Netherlands?</h1>
     </div>
-    <p class="lead">Four questions. For each one: where the country is today, and where you think it is going. You get a donation receipt back, and your view joins the ones below.</p>
+    <p class="lead">Four questions. For each one: where the country is today, and where you think it is going. The same questions as the paper card at the booth, answered on screen.</p>
     <div class="actions">
       <a class="btn" href="survey.html">Start the survey</a>
-      <span class="note">About two minutes. No name, no money.</span>
+      <span class="note">About two minutes. No name.</span>
     </div>
   </section>
 
   <section class="sec stack stack--l" id="explore" aria-labelledby="field-h">
     <div class="stack">
       <div class="stack stack--s">
-        <div class="kicker">Explore</div>
+        <div class="kicker">Every card</div>
         <h2 class="big" id="field-h">Every view, side by side.</h2>
       </div>
-      <p class="lead">One card is one person's view of <span data-place>the Netherlands</span>. Together the cards show how differently the same country looks.</p>
-      <div class="stack stack--s">
-        <p id="counts"></p>
-        <label class="tick"><input type="checkbox" id="show-invented"><span>Show the invented cards</span></label>
-      </div>
+      <p class="lead">One card is one person's view of <span data-place>the Netherlands</span>: a big sticker for where it is today, a small one for where it is going. Together the cards show how differently the same country looks.</p>
     </div>
     <div class="stack stack--s">
-      <h3 class="mid" id="periods-h">How people feel about it: choose a feeling</h3>
-      <div class="chips" id="periods" role="group" aria-labelledby="periods-h"></div>
-      <p class="note" id="period-note" aria-live="polite"></p>
+      <nav class="places" id="places" aria-label="Which cards" hidden></nav>
+      <p class="detail" id="detail" aria-live="polite"></p>
     </div>
-    <div class="stack stack--s">
-      <h3 class="mid">The field: how many chose each step</h3>
-      <div class="legend">
-        <span><i class="key key--bar-t"></i>bars up: today</span>
-        <span><i class="key key--bar-p"></i>bars down: prediction</span>
-        <span>tap a step to read it</span>
-      </div>
-    </div>
-    <div class="charts" id="field"></div>
+    <div id="field"></div>
+    <div id="key"></div>
   </section>
 
-  <section class="sec stack" aria-labelledby="roll-h">
+  <section class="sec stack" id="cards" aria-labelledby="cards-h">
     <div class="stack stack--s">
-      <h2 class="mid" id="roll-h">The roll: every card, in order of arrival</h2>
-      <div class="legend"><span>( ) today</span><span>* prediction</span><span>open a card to read its text</span></div>
+      <div class="kicker">The source</div>
+      <h2 class="mid" id="cards-h">The cards themselves</h2>
+      <p class="muted read" id="cards-note"></p>
     </div>
-    <div class="rollgrid" id="roll"></div>
-  </section>
-
-  <!-- For the booth, not for visitors: shown only at index.html#data -->
-  <section class="sec stack read" id="data" aria-labelledby="data-h" hidden>
-    <h2 class="mid" id="data-h">Cards on this device</h2>
-    <div class="actions">
-      <button class="btn btn--plain btn--s" type="button" id="export">Save cards to a file</button>
-      <button class="btn btn--plain btn--s" type="button" id="import">Add cards from a file</button>
-      <button class="linkbtn" type="button" id="clear">Delete all cards here</button>
-      <input type="file" id="import-file" accept="application/json,.json" hidden>
-    </div>
-    <p class="note" id="data-status" aria-live="polite"></p>
+    <div class="cardgrid" id="grid"></div>
   </section>
 </main>
 

@@ -1,0 +1,297 @@
+{
+ "place": "Rotterdam",
+ "date": "2 Dec 2026",
+ "what": "Class pilot: 8 paper cards with stickers, photographed on 2 Dec 2026 and read by the card reader (s3/prototypes/card-reader, debug/reads.json). Unsure = the reader's confidence was not high. These cards asked the years, not the feeling.",
+ "cards": [
+  {
+   "id": "rotterdam-1",
+   "no": 1,
+   "source": "rotterdam",
+   "photo": "cards/rotterdam/card-1.jpg",
+   "today": [
+    3,
+    2,
+    3,
+    4
+   ],
+   "prediction": [
+    4,
+    3,
+    4,
+    4
+   ],
+   "colours": {
+    "today": [
+     "yellow",
+     "blue",
+     "red",
+     null
+    ],
+    "prediction": [
+     "red",
+     "blue",
+     "yellow",
+     "green"
+    ]
+   },
+   "unsure": [
+    "Q4"
+   ],
+   "years": 10,
+   "feel": null
+  },
+  {
+   "id": "rotterdam-2",
+   "no": 2,
+   "source": "rotterdam",
+   "photo": "cards/rotterdam/card-2.jpg",
+   "today": [
+    2,
+    2,
+    4,
+    3
+   ],
+   "prediction": [
+    3,
+    2,
+    5,
+    4
+   ],
+   "colours": {
+    "today": [
+     "green",
+     "red",
+     "yellow",
+     "blue"
+    ],
+    "prediction": [
+     "green",
+     "white",
+     "yellow",
+     "blue"
+    ]
+   },
+   "unsure": [],
+   "years": 15,
+   "feel": null
+  },
+  {
+   "id": "rotterdam-3",
+   "no": 3,
+   "source": "rotterdam",
+   "photo": "cards/rotterdam/card-3.jpg",
+   "today": [
+    3,
+    3,
+    2,
+    4
+   ],
+   "prediction": [
+    5,
+    4,
+    2,
+    5
+   ],
+   "colours": {
+    "today": [
+     "green",
+     "green",
+     "blue",
+     "blue"
+    ],
+    "prediction": [
+     "red",
+     "red",
+     "red",
+     "red"
+    ]
+   },
+   "unsure": [],
+   "years": 20,
+   "feel": null
+  },
+  {
+   "id": "rotterdam-4",
+   "no": 4,
+   "source": "rotterdam",
+   "photo": "cards/rotterdam/card-4.jpg",
+   "today": [
+    3,
+    2,
+    2,
+    4
+   ],
+   "prediction": [
+    5,
+    3,
+    2,
+    4
+   ],
+   "colours": {
+    "today": [
+     "green",
+     "blue",
+     "red",
+     "yellow"
+    ],
+    "prediction": [
+     "red",
+     "yellow",
+     "green",
+     "green"
+    ]
+   },
+   "unsure": [
+    "Q1",
+    "Q2",
+    "Q3",
+    "Q4"
+   ],
+   "years": 15,
+   "feel": null
+  },
+  {
+   "id": "rotterdam-5",
+   "no": 5,
+   "source": "rotterdam",
+   "photo": "cards/rotterdam/card-5.jpg",
+   "today": [
+    2,
+    3,
+    2,
+    3
+   ],
+   "prediction": [
+    4,
+    3,
+    1,
+    3
+   ],
+   "colours": {
+    "today": [
+     "green",
+     "blue",
+     "red",
+     "yellow"
+    ],
+    "prediction": [
+     "yellow",
+     "white",
+     "blue",
+     "green"
+    ]
+   },
+   "unsure": [],
+   "years": 10,
+   "feel": null
+  },
+  {
+   "id": "rotterdam-6",
+   "no": 6,
+   "source": "rotterdam",
+   "photo": "cards/rotterdam/card-6.jpg",
+   "today": [
+    3,
+    1,
+    2,
+    2
+   ],
+   "prediction": [
+    4,
+    1,
+    2,
+    4
+   ],
+   "colours": {
+    "today": [
+     "green",
+     "blue",
+     "red",
+     "blue"
+    ],
+    "prediction": [
+     "yellow",
+     "yellow",
+     "white",
+     "red"
+    ]
+   },
+   "unsure": [],
+   "years": 5,
+   "feel": null
+  },
+  {
+   "id": "rotterdam-7",
+   "no": 7,
+   "source": "rotterdam",
+   "photo": "cards/rotterdam/card-7.jpg",
+   "today": [
+    4,
+    3,
+    3,
+    2
+   ],
+   "prediction": [
+    5,
+    3,
+    4,
+    5
+   ],
+   "colours": {
+    "today": [
+     "yellow",
+     "blue",
+     "red",
+     "yellow"
+    ],
+    "prediction": [
+     "yellow",
+     "white",
+     "red",
+     "yellow"
+    ]
+   },
+   "unsure": [],
+   "years": 10,
+   "feel": null
+  },
+  {
+   "id": "rotterdam-8",
+   "no": 8,
+   "source": "rotterdam",
+   "photo": "cards/rotterdam/card-8.jpg",
+   "today": [
+    4,
+    3,
+    1,
+    2
+   ],
+   "prediction": [
+    5,
+    5,
+    5,
+    4
+   ],
+   "colours": {
+    "today": [
+     "red",
+     "blue",
+     "yellow",
+     "blue"
+    ],
+    "prediction": [
+     "blue",
+     "red",
+     "green",
+     "yellow"
+    ]
+   },
+   "unsure": [
+    "Q1",
+    "Q4"
+   ],
+   "years": 10,
+   "feel": null
+  }
+ ]
+}
