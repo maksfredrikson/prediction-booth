@@ -291,3 +291,15 @@ dialog.card::backdrop { background: rgba(0, 0, 0, .6); }
     color: #000; background: #fff; white-space: pre; overflow: hidden;
   }
 }
+
+/* ---- the talk page (talk/): one column, phone first, no navigation ------------------ */
+body.solo { display: block; }
+.solo .main { max-width: 640px; margin: 0 auto; padding: 28px 20px 80px; }
+.solo .brand { display: block; font-size: 13px; color: var(--muted); }
+.solo .choices { flex-direction: column; }
+.solo .choice { width: 100%; }
+.solo .btn { width: 100%; justify-content: center; }
+.solo .paper { padding: 20px 16px 24px; }
+.solo .receipt { font-size: min(16px, 4.1vw); }
+.photo-in { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.moved { display: flex; flex-direction: column; gap: 4px; padding-left: 0; list-style: none; }

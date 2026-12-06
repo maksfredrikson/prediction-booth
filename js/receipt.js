@@ -56,7 +56,7 @@ export function marksRow(today, pred, n = B.steps) {
   return cells(n, i => (today === i && pred === i ? "(*)" : today === i ? "( )" : pred === i ? " * " : " . "));
 }
 const labelsRow = labels => cells(labels.length, i => { const l = labels[i - 1]; return l.length === 1 ? " " + l + " " : l.length === 2 ? l + " " : l; });
-const NUMS = labelsRow(Array.from({ length: B.steps }, (_, i) => String(i + 1)));
+export const NUMS = labelsRow(Array.from({ length: B.steps }, (_, i) => String(i + 1)));
 // the feeling: its row of marks, and its two ends underneath (none on a card from before 6 Dec)
 export const feelRows = card => (card.feel ? [marksRow(null, card.feel), lr("  " + B.feel.l, B.feel.r)] : []);
 
