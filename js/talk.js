@@ -2,16 +2,18 @@
 // conversation the card started. One step per screen, taps only, phone first:
 // consent, a photo of the card, "Is this your card?", then up to four short questions, then thanks
 // and "Delete my reply". The photo goes to the online card reader, which reads the dots, finds the
-// booth scan with the closest dots and deletes the photo. No names, no IP address.
-// Spec: s3/trajectory/prediction-booth-talk-followup-2026-12-06.md. The path /talk/ is printed on
-// the cards (from Tue 8 Dec) and must not change.
+// booth scan with the closest dots and drops the photo. No names, no IP address.
+// Spec: s3/trajectory/prediction-booth-talk-followup-2026-12-06.md. Server contract (card reader):
+// s3/prototypes/card-reader/TALK-API.md. The path /talk/ is printed on the cards (from Tue 8 Dec)
+// and must not change.
 import { BOOTH as B } from "./content.js";
 import { el } from "./dots.js";
 import { marksRow, feelRows, wrap, NUMS, W } from "./receipt.js";
 import { API } from "../talk/config.js";
 
 const qs = new URLSearchParams(location.search);
-// ?mock=1 answers as the server would (a card found, one dot moved); ?mock=nomatch finds none.
+// ?mock=1 answers as the server would (a card found, two dots moved); ?mock=nomatch reads the card
+// but finds no booth card; ?mock=unread reads nothing.
 // For testing the page before the server exists. Nothing is sent.
 const MOCK = qs.get("mock");
 const KEY = "prediction-booth-talk-replies";   // only the reply ids, so a reply can be deleted
@@ -87,7 +89,8 @@ const valid = m => m && Array.isArray(m.today) && Array.isArray(m.prediction) &&
 async function lookUp(photo) {
   if (MOCK) {
     await new Promise(r => setTimeout(r, 700));
-    if (MOCK === "nomatch") return { found: false, reason: "no-match", now: null };
+    if (MOCK === "nomatch") return { found: false, reason: "no-match", now: { today: [2, 3, 2, 4], prediction: [4, 5, 4, 4], feel: 4 } };
+    if (MOCK === "unread") return { found: false, reason: "unreadable", now: null };
     return { found: true, match: "mock-card",
       booth: { today: [2, 3, 2, 4], prediction: [4, 4, 4, 4], feel: 3 },
       now: { today: [2, 3, 2, 4], prediction: [4, 5, 4, 4], feel: 4 } };
@@ -190,18 +193,25 @@ function confirm() {
     actions(button("No, take another photo", "linkbtn", () => camera())));
 }
 
-// The photo could not be read or matched: carry on without the link to the card.
+// The photo could not be read, or matched no booth card: another photo, or carry on without
+// the link to the card.
 function notFound(reason) {
-  const why = reason === "offline" ? "The card reader is not connected yet."
-    : reason === "error" ? "The card reader did not answer."
-    : reason === "no-match" ? "We could read the photo but did not find your card."
-    : "We could not read the dots in this photo.";
   s.look = null;
+  if (reason === "offline") {
+    mount(head("Your card", "We could not find your card"),
+      el("p", "lead", "The card reader is not connected yet. Nothing is sent."),
+      actions(button("Carry on", "btn", askTalk)), actions(button("Back", "linkbtn", start)));
+    return;
+  }
+  const why = reason === "error" ? "The card reader did not answer."
+    : reason === "no-match" ? "We could read your card but did not find it among the cards from the booth."
+    : "We could not read the dots in this photo. Lay the card flat in good light, the whole card in the picture.";
   mount(
     head("Your card", "We could not find your card"),
-    el("p", "lead", reason === "offline" ? why + " Nothing is sent." : why + " You can still answer: your reply counts, without your card's dots."),
-    actions(button("Carry on", "btn", askTalk)),
-    actions(button("Take another photo", "linkbtn", () => camera())));
+    el("p", "lead", why),
+    actions(button("Take another photo", "btn", () => camera())),
+    el("p", "muted", "Or answer without it: your reply counts, without your card's dots."),
+    actions(button("Carry on without it", "linkbtn", askTalk)));
 }
 
 // 4. Did this card start a conversation? "No" sends at once: the rest is about the conversation.
