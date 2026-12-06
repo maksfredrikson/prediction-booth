@@ -1,4 +1,4 @@
-// The talk page (talk/): the address the QR code on the back of every card opens, after a
+// The talk page (talking.systems/talk/): the address the QR code on the back of every card opens, after a
 // conversation the card started. One step per screen, taps only, phone first:
 // consent, a photo of the card, "Is this your card?", then up to four short questions, then thanks
 // and "Delete my reply". The photo goes to the online card reader, which reads the dots, finds the
