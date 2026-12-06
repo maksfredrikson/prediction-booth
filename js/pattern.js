@@ -2,14 +2,14 @@
 // the step numbers and the two end labels. Under each row the chosen steps are written out;
 // touching another dot shows what that step means.
 import { BOOTH as B } from "./content.js";
-import { el, rowNames, STEP_LABELS } from "./dots.js";
+import { el, rowNames, STEP_LABELS, feelEnd } from "./dots.js";
 import { createScale } from "./scale.js";
 
 export const poleLabels = r => (r === 4 ? [B.feel.l, B.feel.r] : [B.axes[r].l, B.axes[r].r]);
 export const stepLabels = () => STEP_LABELS;
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 export const stepSentence = (r, i) =>
-  r === 4 ? cap(B.feel.steps[i - 1]) + "." : "A country where " + B.axes[r].steps[i - 1] + ".";
+  r === 4 ? "Step " + i + " of " + B.feel.stops + (feelEnd(i) ? ": " + feelEnd(i) : "") + "." : "A country where " + B.axes[r].steps[i - 1] + ".";
 
 export function poles(r) {
   const [l, rt] = poleLabels(r);

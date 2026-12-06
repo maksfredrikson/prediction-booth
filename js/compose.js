@@ -9,7 +9,7 @@ export const list = raw => {
   return parts.length === 1 ? parts[0] : parts.slice(0, -1).join("; ") + "; and " + parts[parts.length - 1];
 };
 
-// s = { today: [1-5 x4], prediction: [1-5 x4], feel: 1-5, how they feel about where it is going }
+// s = { today: [1-5 x4], prediction: [1-5 x4], feel: 1-5, how they feel about it, 1 = worried, 5 = hopeful }
 export function compose(s) {
   const step = (a, v) => B.axes[a].steps[v - 1];
   const today = "You see " + B.place + " today as a country where " + list(s.today.map((v, a) => step(a, v))) + ".";
@@ -45,4 +45,4 @@ export const moves = s => s.prediction.map((v, a) => v - s.today[a]);
 export const asText = c => [c.today, c.prediction, (c.priceLead ? c.priceLead + " " : "") + c.price].join("\n");
 
 export const complete = s =>
-  s.today.every(v => v >= 1 && v <= B.steps) && s.prediction.every(v => v >= 1 && v <= B.steps) && s.feel >= 1 && s.feel <= B.feel.steps.length;
+  s.today.every(v => v >= 1 && v <= B.steps) && s.prediction.every(v => v >= 1 && v <= B.steps) && s.feel >= 1 && s.feel <= B.feel.stops;

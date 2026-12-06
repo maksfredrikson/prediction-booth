@@ -1,10 +1,10 @@
 // Survey, made for touch. It opens on the frame, asks four questions, each on two lines (today and
-// the prediction), then how they feel about where it is going, then whether this is where they want it to go, then one last step: consent, an optional reason and
+// the prediction), then how they feel about it, then whether this is where they want it to go, then one last step: consent, an optional reason and
 // an optional tip of data (how long they have lived in the country, how much they work with
 // digital technology). The receipt follows on its own screen. One clear action per screen.
 import { BOOTH as B } from "./content.js";
 import { complete } from "./compose.js";
-import { el } from "./dots.js";
+import { el, feelEnd } from "./dots.js";
 import { createScale } from "./scale.js";
 import { add, addEmail, validEmail, pref } from "./store.js";
 import { receiptParts, receiptView, armPrint, disarmPrint } from "./receipt.js";
@@ -104,9 +104,11 @@ function scaleScreen(a) {
       const i = get();
       scale.set(key === "pred" ? { today: null, pred: i, mode: "pred" } : { today: i, pred: null, mode: "today" });
       cap.textContent = "";
-      if (i == null) { cap.append(el("p", "muted", "Tap a step. Its meaning shows here.")); return; }
-      const says = isFeel ? ax.steps[i - 1].charAt(0).toUpperCase() + ax.steps[i - 1].slice(1) : "A country where " + ax.steps[i - 1];
-      cap.append(el("div", "line__step", "Step " + i + " of " + B.steps), el("p", "", says + "."));
+      if (i == null) { cap.append(el("p", "muted", isFeel ? "Tap a step." : "Tap a step. Its meaning shows here.")); return; }
+      // the feeling has words on its two ends only; the steps between are dots
+      const says = isFeel ? feelEnd(i) : "A country where " + ax.steps[i - 1];
+      cap.append(el("div", "line__step", "Step " + i + " of " + B.steps));
+      if (says) cap.append(el("p", "", says.charAt(0).toUpperCase() + says.slice(1) + "."));
     };
     return { row, get, set, paintLine };
   };
@@ -332,10 +334,10 @@ document.addEventListener("keydown", e => {
 });
 
 // ?m=232344532 opens an answer without saving it: four digits for today, four for the
-// prediction, one for the feeling, from worried to hopeful (each 1 to 5). ?preset=3 opens a ready-made answer.
+// prediction, one for the feeling, 1 = worried to 5 = hopeful (each 1 to 5). ?preset=3 opens a ready-made answer.
 const qs = new URLSearchParams(location.search);
 const digits = (qs.get("m") || "").replace(/[^1-9]/g, "").split("").map(Number);
-if (digits.length === 9 && digits.slice(0, 8).every(v => v <= B.steps) && digits[8] <= B.feel.steps.length) {
+if (digits.length === 9 && digits.slice(0, 8).every(v => v <= B.steps) && digits[8] <= B.feel.stops) {
   showResult({ today: digits.slice(0, 4), prediction: digits.slice(4, 8), feel: digits[8], frame: B.frame, at: new Date().toISOString() },
     { saved: false, title: "An answer from a link", note: "Opened from a link. Nothing is saved." });
 } else if (qs.get("preset") !== null && B.presets[parseInt(qs.get("preset"), 10)]) {

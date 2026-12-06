@@ -18,6 +18,8 @@ export function dot(isToday, isPred) {
 }
 
 // the step numbers of a question: "1" to "5"
+// The feeling has words on its two ends only: "worried" on stop 1, "hopeful" on the last.
+export const feelEnd = i => (i === 1 ? B.feel.l : i === B.feel.stops ? B.feel.r : "");
 export const STEP_LABELS = Array.from({ length: B.steps }, (_, i) => String(i + 1));
 
 export function legend() {

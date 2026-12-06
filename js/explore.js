@@ -2,7 +2,7 @@
 // and the roll (every card in order of arrival, each as a few receipt lines).
 import { BOOTH as B } from "./content.js";
 import { compose, titleOf } from "./compose.js";
-import { el, legend, rowNames } from "./dots.js";
+import { el, legend, rowNames, feelEnd } from "./dots.js";
 import { patternNamed, poles, stepSentence, stepLabels } from "./pattern.js";
 import { load, loadEmails, exportFile, importFile, clear, pref } from "./store.js";
 import { INVENTED } from "./invented.js";
@@ -40,7 +40,8 @@ function periods() {
   box.textContent = "";
   if (period && !cards.some(c => c.feel === period)) period = 0;
   const chip = (k, text, n) => {
-    const b = el("button", "chip", text + "  " + n);
+    const b = el("button", "chip", text);
+    b.append(el("span", "chip__n", String(n)));
     b.type = "button";
     b.setAttribute("aria-pressed", k === period ? "true" : "false");
     b.disabled = n === 0;
@@ -48,11 +49,11 @@ function periods() {
     box.appendChild(b);
   };
   chip(0, "All", cards.length);
-  B.feel.steps.forEach((l, k) => chip(k + 1, l.charAt(0).toUpperCase() + l.slice(1), cards.filter(c => c.feel === k + 1).length));
+  for (let k = 1; k <= B.feel.stops; k++) chip(k, k + (feelEnd(k) ? " " + feelEnd(k) : ""), cards.filter(c => c.feel === k).length);
   const n = shown().length;
   $("period-note").textContent = period
-    ? "Showing " + n + " of " + cards.length + " cards: people who feel " + B.feel.steps[period - 1] + " about where it is going."
-    : "Showing all " + cards.length + " cards. Choose a feeling to see how worried and hopeful predictions differ.";
+    ? "Showing " + n + " of " + cards.length + " cards: feeling " + period + " of " + B.feel.stops + ", from 1 " + B.feel.l + " to " + B.feel.stops + " " + B.feel.r + "."
+    : "Showing all " + cards.length + " cards. Choose a feeling, from 1 " + B.feel.l + " to " + B.feel.stops + " " + B.feel.r + ", to see how worried and hopeful predictions differ.";
 }
 
 // ---- the field: per question, bars up for today and bars down for the prediction ----

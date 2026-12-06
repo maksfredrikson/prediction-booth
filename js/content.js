@@ -87,7 +87,8 @@ export const BOOTH = {
     }
   ],
   // The years (5 to 30) are no longer asked on the site since 6 Dec: the feeling question below
-  // takes their place. Kept for the projection wall and the paper card until they switch.
+  // takes their place. axes5.js has them commented out; here they stay only because the projection
+  // wall (js/wall.js) and paper/card.html still read them. Remove once those switch to `feel`.
   time: {
     q: "How soon will it get there?",
     // the site asks the time frame first, before the questions, so it needs its own wording there
@@ -106,12 +107,12 @@ export const BOOTH = {
       "You predict that in about thirty years it will be a country where {where}."
     ]
   },
-  // Asked after the four questions, where the years were asked until 6 Dec: how you feel about
-  // where it is going. Five steps, like the questions; the same wording as the paper card (axes5.js).
+  // Asked after the four questions, where the years were asked until 6 Dec. Five stops, dots only:
+  // only the two ends have words. The same as the paper card (axes5.js, `feel`).
   feel: {
-    q: "How do you feel about where it is going?",
-    l: "worried", r: "hopeful",
-    steps: ["worried", "more worried than hopeful", "mixed", "more hopeful than worried", "hopeful"]
+    q: "How do you feel about it?",
+    stops: 5,
+    l: "worried", r: "hopeful"
   },
   // The prediction sentence on the receipt; {where} is replaced by the chosen steps.
   predict: "You predict that it will be a country where {where}.",
