@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prediction Booth</title>
-<meta name="description" content="Where is technology taking the Netherlands? Four questions: how you see the country today and where you think it is going. You get a donation receipt, and your view joins everyone else's.">
+<meta name="description" content="Prediction Booth: did your card start a conversation? Tell how it went. Or answer four questions on where technology is taking the Netherlands, and see everyone's cards.">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23111'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23f4f2ee'/%3E%3C/svg%3E">
 <script>try { if (localStorage.getItem("prediction-booth-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}</script>
@@ -23,15 +23,27 @@
 </aside>
 
 <main class="main">
-  <!-- the survey: one spot at the top of the page -->
+  <!-- The project page (talking.systems, the address printed on every card): first and biggest,
+       telling how a conversation went (talk/); then the survey; then every card below. -->
   <section class="sec stack" aria-labelledby="hero-h">
     <div class="head">
-      <div class="kicker">Hi</div>
-      <h1 class="big" id="hero-h" data-line>Where is technology taking the Netherlands?</h1>
+      <div class="kicker">Holding a card?</div>
+      <h1 class="big" id="hero-h">Did this card start a conversation?</h1>
+    </div>
+    <p class="lead">Take a photo of your card and tell how it went. A few taps, one minute, no names.</p>
+    <div class="actions">
+      <a class="btn" href="talk/">Tell how it went</a>
+    </div>
+  </section>
+
+  <section class="sec stack" aria-labelledby="survey-h">
+    <div class="stack stack--s">
+      <div class="kicker">No card yet?</div>
+      <h2 class="big big--s" id="survey-h" data-line>Where is technology taking the Netherlands?</h2>
     </div>
     <p class="lead">Four questions. For each one: where the country is today, and where you think it is going. You get a donation receipt back, and your view joins the ones below.</p>
     <div class="actions">
-      <a class="btn" href="survey.html">Start the survey</a>
+      <a class="btn btn--plain" href="survey.html">Start the survey</a>
       <span class="note">About two minutes. No name, no money.</span>
     </div>
   </section>
