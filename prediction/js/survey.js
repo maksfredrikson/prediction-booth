@@ -288,7 +288,7 @@ function showResult(card, meta) {
   fill();
 
   const again = () => {
-    if (meta.saved) { location.href = "survey.html"; return; }    // next visitor: the survey's first screen (the root page leads with the talk page since 6 Dec)
+    if (meta.saved) { location.href = "index.html"; return; }     // next visitor: back to the landing page
     state = fresh(); history.replaceState(null, "", location.pathname); go(0);
   };
   const actions = el("div", "actions");

@@ -3,103 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prediction Booth</title>
-<meta name="description" content="Prediction Booth: did your card start a conversation? Tell how it went. Or answer four questions on where technology is taking the Netherlands, and see everyone's cards.">
+<title>talking.systems</title>
+<meta name="description" content="Did your Prediction Booth card start a conversation? Tell how it went. Or answer four questions on where technology is taking the Netherlands.">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23111'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23f4f2ee'/%3E%3C/svg%3E">
-<script>try { if (localStorage.getItem("prediction-booth-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}</script>
-<link rel="stylesheet" href="css/site.css">
+<script>
+  // Old addresses: the booth's own page used to be here (index.html#explore, #data). Send them on.
+  if (location.hash === "#explore" || location.hash === "#data") location.replace("prediction/index.html" + location.search + location.hash);
+  try { if (localStorage.getItem("prediction-booth-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}
+</script>
+<link rel="stylesheet" href="prediction/css/site.css">
 </head>
-<body>
-<aside class="side">
-  <a class="brand" href="index.html">Prediction Booth</a>
-  <nav aria-label="Sections">
-    <a href="survey.html">Survey</a>
-    <a href="index.html#explore" aria-current="page">Explore</a>
-    <a href="scenarios.html">Scenarios</a>
-    <a href="about.html">About</a>
-  </nav>
-  <button class="theme" type="button" aria-label="Switch to light" title="Light or dark"></button>
-</aside>
+<!-- The project page: talking.systems, the address printed on every card (6 Dec: "no additional
+     link. It's the project page."). First and biggest: telling how a conversation went. The booth
+     itself (survey, receipt, every card, the talk flow) lives under prediction/. -->
+<body class="solo">
+<main class="main stack stack--l">
+  <a class="brand" href="./">talking.systems</a>
 
-<main class="main">
-  <!-- The project page (talking.systems, the address printed on every card): first and biggest,
-       telling how a conversation went (talk/); then the survey; then every card below. -->
-  <section class="sec stack" aria-labelledby="hero-h">
-    <div class="head">
-      <div class="kicker">Holding a card?</div>
-      <h1 class="big" id="hero-h">Did this card start a conversation?</h1>
-    </div>
+  <section class="sec stack" aria-labelledby="talk-h">
+    <div class="kicker">Holding a card?</div>
+    <h1 class="big" id="talk-h">Did this card start a conversation?</h1>
     <p class="lead">Take a photo of your card and tell how it went. A few taps, one minute, no names.</p>
     <div class="actions">
-      <a class="btn" href="talk/">Tell how it went</a>
+      <a class="btn" href="prediction/talk/">Tell how it went</a>
     </div>
   </section>
 
-  <section class="sec stack" aria-labelledby="survey-h">
-    <div class="stack stack--s">
-      <div class="kicker">No card yet?</div>
-      <h2 class="big big--s" id="survey-h" data-line>Where is technology taking the Netherlands?</h2>
-    </div>
-    <p class="lead">Four questions. For each one: where the country is today, and where you think it is going. You get a donation receipt back, and your view joins the ones below.</p>
+  <section class="sec stack" aria-labelledby="booth-h">
+    <div class="kicker">Prediction Booth</div>
+    <h2 class="big big--s" id="booth-h">Where is technology taking the Netherlands?</h2>
+    <p class="lead">Four questions. For each one: where the country is today, and where you think it is going. Every card, side by side.</p>
     <div class="actions">
-      <a class="btn btn--plain" href="survey.html">Start the survey</a>
-      <span class="note">About two minutes. No name, no money.</span>
+      <a class="btn btn--plain" href="prediction/">Open the Prediction Booth</a>
     </div>
-  </section>
-
-  <section class="sec stack stack--l" id="explore" aria-labelledby="field-h">
-    <div class="stack">
-      <div class="stack stack--s">
-        <div class="kicker">Explore</div>
-        <h2 class="big" id="field-h">Every view, side by side.</h2>
-      </div>
-      <p class="lead">One card is one person's view of <span data-place>the Netherlands</span>. Together the cards show how differently the same country looks.</p>
-      <div class="stack stack--s">
-        <p id="counts"></p>
-        <label class="tick"><input type="checkbox" id="show-invented"><span>Show the invented cards</span></label>
-      </div>
-    </div>
-    <div class="stack stack--s">
-      <h3 class="mid" id="periods-h">How people feel about it: choose a feeling</h3>
-      <div class="chips" id="periods" role="group" aria-labelledby="periods-h"></div>
-      <p class="note" id="period-note" aria-live="polite"></p>
-    </div>
-    <div class="stack stack--s">
-      <h3 class="mid">The field: how many chose each step</h3>
-      <div class="legend">
-        <span><i class="key key--bar-t"></i>bars up: today</span>
-        <span><i class="key key--bar-p"></i>bars down: prediction</span>
-        <span>tap a step to read it</span>
-      </div>
-    </div>
-    <div class="charts" id="field"></div>
-  </section>
-
-  <section class="sec stack" aria-labelledby="roll-h">
-    <div class="stack stack--s">
-      <h2 class="mid" id="roll-h">The roll: every card, in order of arrival</h2>
-      <div class="legend"><span>( ) today</span><span>* prediction</span><span>open a card to read its text</span></div>
-    </div>
-    <div class="rollgrid" id="roll"></div>
-  </section>
-
-  <!-- For the booth, not for visitors: shown only at index.html#data -->
-  <section class="sec stack read" id="data" aria-labelledby="data-h" hidden>
-    <h2 class="mid" id="data-h">Cards on this device</h2>
-    <div class="actions">
-      <button class="btn btn--plain btn--s" type="button" id="export">Save cards to a file</button>
-      <button class="btn btn--plain btn--s" type="button" id="import">Add cards from a file</button>
-      <button class="linkbtn" type="button" id="clear">Delete all cards here</button>
-      <input type="file" id="import-file" accept="application/json,.json" hidden>
-    </div>
-    <p class="note" id="data-status" aria-live="polite"></p>
+    <p><a class="linkbtn" href="prediction/index.html#explore">See all cards</a> &nbsp; <a class="linkbtn" href="prediction/about.html">About the research</a></p>
   </section>
 </main>
-
-<dialog class="card" id="card" aria-labelledby="card-title"></dialog>
-
-<script type="module" src="js/chrome.js"></script>
-<script type="module" src="js/explore.js"></script>
 </body>
 </html>

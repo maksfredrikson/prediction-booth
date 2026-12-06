@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About · Prediction Booth</title>
+<meta name="description" content="We often mistake ornament for decoration. What the Prediction Booth is, what it asks and what it keeps.">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23111'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23f4f2ee'/%3E%3C/svg%3E">
+<script>try { if (localStorage.getItem("prediction-booth-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}</script>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<aside class="side">
+  <a class="brand" href="index.html">Prediction Booth</a>
+  <nav aria-label="Sections">
+    <a href="survey.html">Survey</a>
+    <a href="index.html#explore">Explore</a>
+    <a href="scenarios.html">Scenarios</a>
+    <a href="about.html" aria-current="page">About</a>
+  </nav>
+  <button class="theme" type="button" aria-label="Switch to light" title="Light or dark"></button>
+</aside>
+
+<main class="main">
+  <!-- The project description as finalised by the author for the ThingsCon website
+       (25 Nov 2026). It replaces the towel story of the first prototype. -->
+  <section class="sec stack" id="about">
+    <div class="head">
+      <div class="kicker">About this research</div>
+      <h1 class="big">Ornament is not decoration.</h1>
+    </div>
+    <div class="text read">
+      <p>We often mistake ornament for decoration. A Belarusian ornamented towel carried what one hoped would come, in a shared language of pattern. Now this language is data.</p>
+      <p>The Prediction Booth uses the same logic to make predictions visible. You answer four questions about the Netherlands, once for today and once for where you think it is heading. The booth prints a receipt of what you gave, with a short prediction based on your answers. Then you mark your answers with stickers on a card with a printed grid, and your prediction becomes a pattern.</p>
+      <p>The card is yours to keep, and to show or not. It is a device for dialogue: a prediction made visible. Over the day the cards add up to one picture of how differently the same country looks to the people in the room.</p>
+      <p>The booth is a speculation: what if the intelligence worth asking is the embodied kind, yours? Here the prediction comes from people, not from a model, and the responsibility for it stays with them.</p>
+      <p>A thing that cares about your data tells you what it took. The booth keeps your answers and never your name.</p>
+    </div>
+  </section>
+
+  <section class="sec stack" id="questions">
+    <h2 class="mid">Three questions I ask of any pattern</h2>
+    <p class="read">The meaning of a pattern is made between the pattern and whoever reads it. So I ask three things: what is the data, who reads it, and how do people take part? Here they are, asked three times.</p>
+    <div class="lens" role="table" aria-label="Three questions, asked of a tradition, a zine and this booth">
+      <div class="lens__row lens__row--head" role="row">
+        <span role="columnheader"></span><span role="columnheader">The data</span><span role="columnheader">Who reads it</span><span role="columnheader">How people take part</span>
+      </div>
+      <div class="lens__row" role="row">
+        <b role="rowheader">The ornament tradition of Belarus</b>
+        <span role="cell" data-label="The data">One book: the 1953 album of Belarusian folk ornament</span>
+        <span role="cell" data-label="Who reads it">An ethnography book (Katsar, 1996), which gives each pattern a meaning</span>
+        <span role="cell" data-label="How people take part">A book on living folk practice (Labacheuskaya, 2002): people making the patterns</span>
+      </div>
+      <div class="lens__row" role="row">
+        <b role="rowheader">A collective zine, last semester</b>
+        <span role="cell" data-label="The data">Four futures placed on seven social scales</span>
+        <span role="cell" data-label="Who reads it">The zine's audience</span>
+        <span role="cell" data-label="How people take part">By looking at speculative ornamental artefacts, or engaging with them</span>
+      </div>
+      <div class="lens__row lens__row--now" role="row">
+        <b role="rowheader">This booth</b>
+        <span role="cell" data-label="The data">Predictions: each person's own view, and all of them together</span>
+        <span role="cell" data-label="Who reads it">Everybody. It is public</span>
+        <span role="cell" data-label="How people take part">By taking part</span>
+      </div>
+    </div>
+    <p class="read">In the zine the marks were placed for the reader. Here you place them yourself.</p>
+  </section>
+
+  <section class="sec stack" id="why">
+    <h2 class="mid">Why this matters to people who design</h2>
+    <div class="text read">
+      <p>Designers ship more and more interfaces that read data for people: a score, a summary, a generated scenario. Every such reading carries someone's idea of what counts. What stays with the person is their answer to the reading: placing the mark, disagreeing with it. That place can be designed.</p>
+      <p>I am a designer, and this is part of my master's research into how patterns come to carry meaning, and who gets to say what they mean.</p>
+    </div>
+  </section>
+
+  <section class="sec stack" id="how">
+    <h2 class="mid">How your text is made</h2>
+    <p class="read">Every step on every question has one sentence, written in advance. Your scenario text is those sentences put together by three rules.</p>
+    <ol class="steps">
+      <li><span><b>Today.</b> The four steps you marked for today are joined into one paragraph: “You see <span data-place>the Netherlands</span> today as a country where …”.</span></li>
+      <li><span><b>Prediction.</b> Only the questions where your prediction differs from today go into the second paragraph. If nothing moved, it says so.</span></li>
+      <li><span><b>Price.</b> The question you moved farthest adds one line on what that move costs. Two questions tied for farthest add a line each.</span></li>
+    </ol>
+  </section>
+
+  <!-- Drafts in plain words, 25 Nov 2026. Not checked by a lawyer. -->
+  <section class="sec stack" id="data-policy">
+    <h2 class="mid">Data policy</h2>
+    <p class="read">What the booth keeps:</p>
+    <ul class="plain-list">
+      <li>Your marks: today, your prediction, and how you feel about it.</li>
+      <li>Your answer to “Is this where you want it to go?”.</li>
+      <li>Your consent answer: whether your marks and words may be shown in the research publication.</li>
+      <li>If you gave them: your one line of reasoning, and how long you have lived in <span data-place>the Netherlands</span>, and how much you work with digital technology.</li>
+      <li>If you left one: your email address. It is kept apart from your answers and used only to send you the results and news about this research.</li>
+    </ul>
+    <p class="read">The booth never keeps your name. To have your email removed, reply to any email you get from the booth.</p>
+  </section>
+
+  <section class="sec stack" id="disclaimer">
+    <h2 class="mid">Disclaimer</h2>
+    <ul class="plain-list">
+      <li>The scenario text is put together from sentences written in advance. It is something to think with, not a forecast and not advice.</li>
+      <li>The questions simplify. Five steps between two answers cannot hold a whole country.</li>
+      <li>The cards are not a survey of <span data-place>the Netherlands</span>. They show the people who came by.</li>
+      <li>Cards marked “invented” are made up, so the page is not empty before the booth has visitors.</li>
+    </ul>
+  </section>
+
+  <section class="sec stack" id="terms">
+    <h2 class="mid">Terms of use</h2>
+    <ul class="plain-list">
+      <li>Taking part is free and voluntary. No money changes hands; the receipt is a keepsake.</li>
+      <li>By donating you agree that your marks are shown here among the others, without your name. Whether they appear in the research publication is your consent answer.</li>
+      <li>Please keep names and contact details out of your line of reasoning.</li>
+      <li>You can change your mind. Tell the booth your card number, which is on your receipt, and your card is removed.</li>
+    </ul>
+    <div class="actions"><a class="btn" href="survey.html">Start the survey</a></div>
+  </section>
+</main>
+
+<script type="module" src="js/chrome.js"></script>
+</body>
+</html>
