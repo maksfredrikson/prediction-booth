@@ -279,23 +279,26 @@ async function send(a) {
       because: a.because || "", lived: a.lived, tech: a.tech, frame: a.frame };
     const r = await fetch(API + "/talk/online", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body), credentials: "omit", referrerPolicy: "no-referrer" });
+    if (r.status === 429) { say("busy-server", null, () => send(a)); return; }
     if (!r.ok) throw new Error("status " + r.status);
     const d = await r.json();
     keepId(d.id);
-    say("sent", d);
-  } catch (e) { say("failed"); }
+    say("sent", { ...d, consent: a.consent === true });
+  } catch (e) { say("failed", null, () => send(a)); }
 }
 // the line under the card that says where the answer went
 let sending = () => () => {};
 function statusBox() {
   const box = el("div", "stack stack--s");
-  sending = () => (what, d) => {
+  sending = () => (what, d, retry) => {
     box.textContent = "";
     if (what === "off") box.append(el("p", "note", "Not connected yet: nothing is sent, so this card does not count yet. It stays on this device."));
     if (what === "busy") box.append(el("p", "note", "Adding your card…"));
-    if (what === "failed") box.append(el("p", "note", "Your card could not be sent just now, so it does not count yet. It stays on this device."));
+    if (what === "failed") box.append(el("p", "note", "Your card could not be sent just now, so it does not count yet. It stays on this device."), button("Try again", "linkbtn", "", retry));
+    if (what === "busy-server") box.append(el("p", "note", "Many answers are arriving at once: try again in a minute. Your card stays on this device until then."), button("Try again", "linkbtn", "", retry));
     if (what === "sent") {
-      box.append(el("p", "", "Your card now counts among the cards" + (d && d.no ? ", as online card " + String(d.no).padStart(3, "0") : "") + "."),
+      box.append(el("p", "", "Your card now counts among the cards" + (d && d.no ? ", as online card " + String(d.no).padStart(3, "0") : "") + "." +
+          (d && d.consent === false ? " As you chose, it stays out of the publication: the site counts it but does not show its dots." : "")),
         button("Delete my card", "linkbtn", "", () => remove(d.id, box)));
     }
   };

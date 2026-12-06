@@ -21,6 +21,7 @@ const PLACES = [
   { k: "online", name: "Online", cards: [], what: "answered on this site" }
 ];
 let place = null;
+let withheld = 0;   // online answers whose visitor kept them out of the publication: counted, not shown
 
 async function loadCards() {
   try {
@@ -35,6 +36,7 @@ async function loadCards() {
       const ok = c => Array.isArray(c.today) && Array.isArray(c.prediction);
       PLACES[2].cards = (d.cards || []).filter(c => c.source === "booth" && ok(c));
       PLACES[3].cards = (d.cards || []).filter(c => c.source === "online" && ok(c));
+      withheld = Number.isInteger(d.withheld) ? d.withheld : 0;
     } catch (e) { /* the server is down: Rotterdam still shows */ }
   }
   PLACES[0].cards = PLACES.slice(1).flatMap(p => p.cards);
@@ -59,6 +61,8 @@ function show() {
   $("detail").textContent = P.k === "all"
     ? count(P.cards.length) + " · " + live.map(p => p.name + " " + p.cards.length).join(" · ")
     : count(P.cards.length) + " · " + P.what;
+  if (withheld && (P.k === "all" || P.k === "online"))
+    $("detail").textContent += " · " + withheld + " more online " + (withheld === 1 ? "answer" : "answers") + " counted but not shown, as their visitors chose";
 
   const feelNote = P.cards.some(c => c.feel) ? "" : "not asked on these cards: they asked the years";
   $("field").replaceChildren(P.cards.length ? rows(P.cards, { feelNote }) : el("p", "muted", "No cards yet."));
