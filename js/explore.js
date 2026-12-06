@@ -6,7 +6,7 @@ import { el, legend, rowNames } from "./dots.js";
 import { patternNamed, poles, stepSentence, stepLabels } from "./pattern.js";
 import { load, loadEmails, exportFile, importFile, clear, pref } from "./store.js";
 import { INVENTED } from "./invented.js";
-import { receiptLines, armPrint, disarmPrint, marksRow, yearsRows, wrap, W } from "./receipt.js";
+import { receiptLines, armPrint, disarmPrint, marksRow, feelRows, wrap, W } from "./receipt.js";
 
 const $ = id => document.getElementById(id);
 const pad3 = n => String(n).padStart(3, "0");
@@ -29,16 +29,16 @@ function refresh() {
   roll();
 }
 
-// ---- "How soon" is the way through Explore: all cards, or one time frame ------------
-let period = 0;   // 0 = all cards, 1-5 = a step on the time frame
-const shown = () => (period ? cards.filter(c => c.years === period) : cards);
+// ---- The feeling is the way through Explore: all cards, or one feeling --------------
+let period = 0;   // 0 = all cards, 1-5 = a step from worried to hopeful
+const shown = () => (period ? cards.filter(c => c.feel === period) : cards);
 const mean = (list, f) => (list.length ? list.reduce((s, c) => s + f(c), 0) / list.length : 0);
 const signed = v => (v > 0.04 ? "+" : v < -0.04 ? "-" : "") + Math.abs(v).toFixed(1);
 
 function periods() {
   const box = $("periods");
   box.textContent = "";
-  if (period && !cards.some(c => c.years === period)) period = 0;
+  if (period && !cards.some(c => c.feel === period)) period = 0;
   const chip = (k, text, n) => {
     const b = el("button", "chip", text + "  " + n);
     b.type = "button";
@@ -48,11 +48,11 @@ function periods() {
     box.appendChild(b);
   };
   chip(0, "All", cards.length);
-  B.time.labels.forEach((l, k) => chip(k + 1, l + " " + B.time.unit, cards.filter(c => c.years === k + 1).length));
+  B.feel.steps.forEach((l, k) => chip(k + 1, l.charAt(0).toUpperCase() + l.slice(1), cards.filter(c => c.feel === k + 1).length));
   const n = shown().length;
   $("period-note").textContent = period
-    ? "Showing " + n + " of " + cards.length + " cards: predictions for " + B.time.phrases[period - 1] + "."
-    : "Showing all " + cards.length + " cards. Choose a time frame to see how near and far predictions differ.";
+    ? "Showing " + n + " of " + cards.length + " cards: people who feel " + B.feel.steps[period - 1] + " about where it is going."
+    : "Showing all " + cards.length + " cards. Choose a feeling to see how worried and hopeful predictions differ.";
 }
 
 // ---- the field: per question, bars up for today and bars down for the prediction ----
@@ -122,7 +122,7 @@ function roll() {
     const b = el("button", "rollcard");
     b.type = "button";
     const lines = [c.invented ? "INVENTED" : "No " + pad3(c.no || 0), ...wrap(titleOf(c), W), "",
-      ...c.today.map((t, a) => marksRow(t, c.prediction[a])), ...yearsRows(c)];
+      ...c.today.map((t, a) => marksRow(t, c.prediction[a])), ...feelRows(c)];
     b.textContent = lines.join("\n");
     b.setAttribute("aria-label", (c.invented ? "Invented card: " : "Card " + (c.no || "") + ": ") + titleOf(c));
     b.addEventListener("click", () => open(c));

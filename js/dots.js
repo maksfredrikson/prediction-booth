@@ -9,7 +9,7 @@ export const el = (tag, cls, text) => {
   return e;
 };
 
-export const rowNames = [...B.axes.map(a => a.q), B.time.q];
+export const rowNames = [...B.axes.map(a => a.q), B.feel.q];
 
 export function dot(isToday, isPred) {
   const d = el("span", "dot" + (isToday ? " is-today" : "") + (isPred ? " is-pred" : ""));

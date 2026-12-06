@@ -57,8 +57,8 @@ export function marksRow(today, pred, n = B.steps) {
 }
 const labelsRow = labels => cells(labels.length, i => { const l = labels[i - 1]; return l.length === 1 ? " " + l + " " : l.length === 2 ? l + " " : l; });
 const NUMS = labelsRow(Array.from({ length: B.steps }, (_, i) => String(i + 1)));
-// the time frame: its row of marks, and its own labels underneath
-export const yearsRows = card => [marksRow(null, card.years, B.time.labels.length), labelsRow(B.time.labels)];
+// the feeling: its row of marks, and its two ends underneath (none on a card from before 6 Dec)
+export const feelRows = card => (card.feel ? [marksRow(null, card.feel), lr("  " + B.feel.l, B.feel.r)] : []);
 
 // The receipt as lines: [{ t: text, s: section number, k: "total" for the total block }].
 // card: a saved card, or marks only. opts.label replaces the number line for examples.
@@ -85,9 +85,9 @@ export function receiptParts(card, opts = {}) {
     add(marksRow(card.today[a], card.prediction[a]));
   });
   add(NUMS);
-  // the years come last, as in the survey (since 2 Dec)
-  all(wrap(B.time.q + " (years)", W, "  "));
-  all(yearsRows(card));
+  // the feeling comes last, as in the survey (since 6 Dec, where the years were)
+  if (card.feel) all(wrap(B.feel.q, W, "  "));
+  all(feelRows(card));
   cut(); add(rule("-"));
   add("YOUR VIEW");
   all(wrap(text.today));
@@ -96,7 +96,6 @@ export function receiptParts(card, opts = {}) {
   cut(); add(rule("-"));
   const d = moves(card);
   add(lr("MOVED", d.map((v, a) => (a + 1) + ":" + (v > 0 ? "+" + v : v === 0 ? " 0" : String(v))).join("  ")));
-  if (text.priceLead) add(lr("DUE", B.time.phrases[card.years - 1]));
   cut("total"); add(rule("="));
   add("TOTAL");
   all(wrap(text.price));
@@ -145,7 +144,7 @@ export function receiptParts(card, opts = {}) {
     all(wrap(titleOf(card), W));
     add(NUMS);
     B.axes.forEach((_, a) => add(marksRow(card.today[a], card.prediction[a])));
-    all(yearsRows(card));
+    all(feelRows(card));
   }
   return P;
 }

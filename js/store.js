@@ -4,8 +4,9 @@ import { BOOTH } from "./content.js";
 
 // v5: the questions of 26 Nov (the second one is new). Cards from earlier versions live under
 // older keys and are left alone, never mixed in. Each card carries its scale, the label of its
-// years stop and the list of questions it answered, so a file from an older version is refused
-// on import.
+// feeling step and the list of questions it answered, so a file from an older version is refused
+// on import. Cards from before 6 Dec answered the years instead of the feeling: they keep their
+// years label and have no feeling.
 const KEY = "prediction-booth-cards-v5";
 const QUESTIONS = BOOTH.axes.map(a => a.id).join(",");
 const oneOf = (v, set) => (set.options.some(o => o[0] === v) ? v : null);
@@ -19,8 +20,8 @@ export function clean(c) {
   if (c.scale !== BOOTH.steps || c.questions !== QUESTIONS) return null;
   if (c.today.length !== 4 || c.prediction.length !== 4) return null;
   if (!c.today.every(int17) || !c.prediction.every(int17)) return null;
-  const years = BOOTH.time.labels.indexOf(c.yearsLabel) + 1;   // the label decides, not the position
-  if (!years) return null;
+  const feel = c.feelLabel == null ? null : BOOTH.feel.steps.indexOf(c.feelLabel) + 1;   // the label decides, not the position
+  if (feel === 0) return null;
   return {
     id: str(c.id, 60) || newId(),
     no: Number.isInteger(c.no) && c.no > 0 ? c.no : null,
@@ -30,8 +31,9 @@ export function clean(c) {
     scale: BOOTH.steps,
     questions: QUESTIONS,
     frame: str(c.frame, 120),   // the framing line the answer was given under
-    years,
-    yearsLabel: c.yearsLabel,
+    feel,
+    feelLabel: feel ? c.feelLabel : null,
+    ...(typeof c.yearsLabel === "string" ? { yearsLabel: str(c.yearsLabel, 10) } : {}),
     because: str(c.because, 120),
     wish: oneOf(c.wish, BOOTH.wish),
     lived: oneOf(c.lived, BOOTH.lived),
@@ -51,8 +53,8 @@ function raw() {
 
 export const load = () => raw().map(clean).filter(Boolean);
 
-// Cards that no longer fit the current version, such as a years stop that was removed (0 and
-// infinity, until 2 Dec). They are not shown, but they stay stored and go out with an export.
+// Cards that no longer fit the current version, such as a feeling step that was renamed. They
+// are not shown, but they stay stored and go out with an export.
 export const older = () => raw().filter(c => !clean(c));
 
 function save(cards) {
@@ -61,7 +63,7 @@ function save(cards) {
 
 export function add(card) {
   const all = load();
-  const entry = clean({ ...card, scale: BOOTH.steps, questions: QUESTIONS, yearsLabel: BOOTH.time.labels[card.years - 1], id: newId(), at: new Date().toISOString() });
+  const entry = clean({ ...card, scale: BOOTH.steps, questions: QUESTIONS, feelLabel: BOOTH.feel.steps[card.feel - 1], id: newId(), at: new Date().toISOString() });
   if (!entry) return null;
   if (!entry.no) entry.no = all.reduce((m, c) => Math.max(m, c.no || 0), 0) + 1;
   all.push(entry);

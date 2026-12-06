@@ -21,7 +21,7 @@ function show(k) {
   if (pr.text) head.append(el("p", "muted", pr.text));
   const text = el("p", "lead", "A country where " + list(pr.pred.map((v, a) => B.axes[a].steps[v - 1])) + ".");
   const rows = el("div");
-  rows.append(patternNamed({ today: [null, null, null, null], prediction: pr.pred, years: null }));
+  rows.append(patternNamed({ today: [null, null, null, null], prediction: pr.pred, feel: null }));
   const open = el("a", "btn btn--plain btn--s", "Open as a receipt");
   open.href = "survey.html?preset=" + k;
   const actions = el("div", "actions");

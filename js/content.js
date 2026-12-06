@@ -86,8 +86,8 @@ export const BOOTH = {
       toRight: "Decisions can be checked, and nobody who was measured was asked."
     }
   ],
-  // The years: a slider from 5 to 30 years in steps of 5, six stops. Decided on 2 Dec (0 and the
-  // infinity stop removed); the poster and the paper card (axes5.js) use the same labels.
+  // The years (5 to 30) are no longer asked on the site since 6 Dec: the feeling question below
+  // takes their place. Kept for the projection wall and the paper card until they switch.
   time: {
     q: "How soon will it get there?",
     // the site asks the time frame first, before the questions, so it needs its own wording there
@@ -106,6 +106,15 @@ export const BOOTH = {
       "You predict that in about thirty years it will be a country where {where}."
     ]
   },
+  // Asked after the four questions, where the years were asked until 6 Dec: how you feel about
+  // where it is going. Five steps, like the questions; the same wording as the paper card (axes5.js).
+  feel: {
+    q: "How do you feel about where it is going?",
+    l: "worried", r: "hopeful",
+    steps: ["worried", "more worried than hopeful", "mixed", "more hopeful than worried", "hopeful"]
+  },
+  // The prediction sentence on the receipt; {where} is replaced by the chosen steps.
+  predict: "You predict that it will be a country where {where}.",
   // Asked once, after the prediction: the gap between what a visitor predicts and what they
   // want. Shown on the receipt and kept with the card. [value kept, label shown]
   wish: {

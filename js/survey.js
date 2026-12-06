@@ -1,12 +1,11 @@
 // Survey, made for touch. It opens on the frame, asks four questions, each on two lines (today and
-// the prediction), then how soon (the years), then whether this is where they want it to go, then one last step: consent, an optional reason and
+// the prediction), then how they feel about where it is going, then whether this is where they want it to go, then one last step: consent, an optional reason and
 // an optional tip of data (how long they have lived in the country, how much they work with
 // digital technology). The receipt follows on its own screen. One clear action per screen.
 import { BOOTH as B } from "./content.js";
 import { complete } from "./compose.js";
 import { el } from "./dots.js";
 import { createScale } from "./scale.js";
-import { createSlider } from "./slider.js";
 import { add, addEmail, validEmail, pref } from "./store.js";
 import { receiptParts, receiptView, armPrint, disarmPrint } from "./receipt.js";
 
@@ -16,21 +15,17 @@ const EMAILS_CONNECTED = false;
 
 const screen = document.getElementById("screen");
 const fresh = () => ({
-  today: [null, null, null, null], prediction: [null, null, null, null], years: null,
+  today: [null, null, null, null], prediction: [null, null, null, null], feel: null,
   wish: null, because: "", lived: null, tech: null, consent: null, email: ""
 });
 let state = fresh();
 
-// The order of screens: the frame, the four questions, the years, the wish, the last step.
-// Since 2 Dec the years are asked after the questions. survey.html?time=first asks them first,
-// on the opening screen under the frame, as before.
-const TIME_FIRST = new URLSearchParams(location.search).get("time") === "first";
+// The order of screens: the frame, the four questions, the feeling, the wish, the last step.
+// Since 6 Dec the feeling is asked where the years were.
 const REMIND = new URLSearchParams(location.search).get("remind") === "1";
-const FLOW = [];
-FLOW.push(TIME_FIRST ? { k: "time" } : { k: "frame" });   // either way the frame is read first
+const FLOW = [{ k: "frame" }];
 B.axes.forEach((_, a) => FLOW.push({ k: "question", a }));
-if (!TIME_FIRST) FLOW.push({ k: "time" });
-FLOW.push({ k: "wish" }, { k: "last" });
+FLOW.push({ k: "feel" }, { k: "wish" }, { k: "last" });
 const STEPS = B.axes.length + 1;   // what the bar counts: the four questions and the last step
 let pos = 0;
 let view = null;   // the scale screen now showing
@@ -72,35 +67,33 @@ function render() {
   disarmPrint();
   if (f.k === "frame") frameScreen();
   else if (f.k === "wish") wishScreen();
-  else if (f.k === "time") view = scaleScreen(null);
+  else if (f.k === "feel") view = scaleScreen(null);
   else if (f.k === "question") view = scaleScreen(f.a);
   else lastScreen();
   if (view) view.paint();
 }
 
-// ---- a scale screen: the time frame (one line) or a question (two lines) -----------
+// ---- a scale screen: the feeling (one line) or a question (two lines) -----------------
 // Tap or drag a line to choose; the meaning of the chosen step appears under it.
 function scaleScreen(a) {
-  const isTime = a == null;
-  const ax = isTime ? B.time : B.axes[a];
+  const isFeel = a == null;
+  const ax = isFeel ? B.feel : B.axes[a];
   const next = button("Next", "btn", "next", () => go(pos + 1));
   const actions = el("div", "actions");
   actions.append(next, button("Back", "linkbtn", "back", () => go(pos - 1)));
 
   // one line = a label on the left, a scale, and under it what the chosen step means
   const line = (key, labelText, promptText, keyCls) => {
-    const get = () => (isTime ? state.years : (key === "pred" ? state.prediction : state.today)[a]);
-    const set = i => { if (isTime) state.years = i; else (key === "pred" ? state.prediction : state.today)[a] = i; };
+    const get = () => (isFeel ? state.feel : (key === "pred" ? state.prediction : state.today)[a]);
+    const set = i => { if (isFeel) state.feel = i; else (key === "pred" ? state.prediction : state.today)[a] = i; };
     const row = el("div", "line");
     const label = el("div", "line__label");
     const name = el("div", "line__name");
     name.append(el("i", "key " + keyCls), document.createTextNode(labelText));
     label.append(name);
     if (promptText) label.append(el("div", "line__ask", promptText));
-    // the years are one dot dragged from 5 to 30; the questions are five dots to tap
-    const scale = isTime
-      ? createSlider({ label: B.time.q, labels: B.time.labels, texts: B.time.phrases, onPick: i => { set(i); paint(); } })
-      : createScale({ label: labelText + (promptText ? ": " + promptText : ""), onPick: i => { set(i); paint(); } });
+    // five dots to tap, for the questions and the feeling alike
+    const scale = createScale({ label: isFeel ? ax.q : labelText + (promptText ? ": " + promptText : ""), onPick: i => { set(i); paint(); } });
     scale.el.classList.add("scale--" + key);
     const cap = el("div", "line__cap");
     cap.setAttribute("aria-live", "polite");
@@ -109,24 +102,22 @@ function scaleScreen(a) {
     row.append(label, body);
     const paintLine = () => {
       const i = get();
-      if (isTime) scale.set(i);
-      else scale.set(key === "pred" ? { today: null, pred: i, mode: "pred" } : { today: i, pred: null, mode: "today" });
+      scale.set(key === "pred" ? { today: null, pred: i, mode: "pred" } : { today: i, pred: null, mode: "today" });
       cap.textContent = "";
-      if (i == null) { cap.append(el("p", "muted", isTime ? "Drag the dot." : "Tap a step. Its meaning shows here.")); return; }
-      if (isTime) cap.append(el("p", "", B.time.phrases[i - 1].charAt(0).toUpperCase() + B.time.phrases[i - 1].slice(1) + "."));
-      else cap.append(el("div", "line__step", "Step " + i + " of " + B.steps), el("p", "", "A country where " + ax.steps[i - 1] + "."));
+      if (i == null) { cap.append(el("p", "muted", "Tap a step. Its meaning shows here.")); return; }
+      const says = isFeel ? ax.steps[i - 1].charAt(0).toUpperCase() + ax.steps[i - 1].slice(1) : "A country where " + ax.steps[i - 1];
+      cap.append(el("div", "line__step", "Step " + i + " of " + B.steps), el("p", "", says + "."));
     };
     return { row, get, set, paintLine };
   };
-  // The question screens stay concise: two short labels, "Today" and "In 10 years". That it is a
+  // The question screens stay concise: two short labels, "Today" and "Prediction". That it is a
   // prediction and not a wish is said once, at the start. survey.html?remind=1 adds one short
   // reminder where the first prediction is placed, to compare.
-  const then = state.years ? "In " + B.time.labels[state.years - 1] + " years" : "Prediction";
   const remind = REMIND && a === 0 ? "Your prediction, not your wish." : "";
-  const lines = isTime
-    ? [line("pred", "Years", "", "key--pred")]
+  const lines = isFeel
+    ? [line("pred", "You", "", "key--pred")]
     : [line("today", "Today", "", "key--today"),
-       line("pred", then, remind, "key--pred")];
+       line("pred", "Prediction", remind, "key--pred")];
 
   // the two ends of the scale, named once above the lines
   const ends = el("div", "line line--ends");
@@ -134,31 +125,25 @@ function scaleScreen(a) {
   poles.append(el("span", "", ax.l), el("span", "", ax.r));
   ends.append(el("div"), poles);
   const board = el("div", "lines");
-  board.append(isTime ? "" : ends, ...lines.map(l => l.row));
+  board.append(ends, ...lines.map(l => l.row));
 
-  // The survey opens on the frame. The time frame is asked under it, on the same screen,
-  // so the visitor knows the topic before choosing how far ahead to look.
-  const opens = isTime && TIME_FIRST;
-  const top = !isTime ? head(a + 1, "Question " + (a + 1) + " of " + B.axes.length, ax.q)
-    : opens ? head(0, "The question", B.frame)
-    : head(B.axes.length + 0.5, "One more thing", ax.q);
-  if (!isTime && ax.already) {   // one line of what is already happening, under the question
+  const top = isFeel ? head(B.axes.length + 0.5, "One more thing", ax.q)
+    : head(a + 1, "Question " + (a + 1) + " of " + B.axes.length, ax.q);
+  if (!isFeel && ax.already) {   // one line of what is already happening, under the question
     const now = el("p", "already");
     now.append(el("span", "kicker", "Already happening"), document.createTextNode(ax.already));
     top.append(now);
   }
-  mount(stack("stack--l wide", top, opens ? frameIntro() : null,
-    opens ? stack("", el("h2", "big big--s", ax.ask || ax.q), board) : board, actions));
+  mount(stack("stack--l wide", top, board, actions));
 
   function paint() {
     lines.forEach(l => l.paintLine());
     next.disabled = !lines.every(l => l.get() != null);
-    next.textContent = isTime ? (TIME_FIRST ? "Start: question 1" : "Next: one more question")
-      : a < B.axes.length - 1 ? "Next question" : TIME_FIRST ? "Next: one more question" : "Next: how soon";
+    next.textContent = isFeel ? "Next: one more question" : a < B.axes.length - 1 ? "Next question" : "Next: how you feel";
   }
   // number keys: fill the first empty line, then change the last one
   const pick = i => {
-    if (i > (isTime ? B.time.labels.length : B.steps)) return;
+    if (i > B.steps) return;
     const l = lines.find(x => x.get() == null) || lines[lines.length - 1];
     l.set(i); paint();
   };
@@ -171,7 +156,7 @@ function frameIntro() {
   return el("p", "lead read", "Four questions. For each one: where it is today, and where you think it is going, not where you want it to go.");
 }
 
-// The frame on a screen of its own: only used when the time frame is asked after the questions.
+// The frame on a screen of its own: the survey opens on it.
 function frameScreen() {
   const actions = el("div", "actions");
   actions.append(button("Start: question 1", "btn", "next", () => go(pos + 1)), button("Back", "linkbtn", "back", () => go(pos - 1)));
@@ -328,11 +313,10 @@ function showResult(card, meta) {
 function usePreset(k) {
   const pr = B.presets[k];
   if (!pr) return;
-  const years = B.time.labels.indexOf("10") + 1 || 2;
   const mid = Math.ceil(B.steps / 2);
-  showResult({ today: [mid, mid, mid, mid], prediction: pr.pred.slice(), years, frame: B.frame, at: new Date().toISOString() },
+  showResult({ today: [mid, mid, mid, mid], prediction: pr.pred.slice(), feel: null, frame: B.frame, at: new Date().toISOString() },
     { saved: false, preset: k, title: pr.name,
-      note: "A scenario shown as a receipt: today sits in the middle of every scale, the prediction is this scenario, " + B.time.phrases[years - 1] + "." +
+      note: "A scenario shown as a receipt: today sits in the middle of every scale, and the prediction is this scenario." +
         (pr.text ? " From the zine: " + pr.text : "") });
 }
 
@@ -348,11 +332,11 @@ document.addEventListener("keydown", e => {
 });
 
 // ?m=232344532 opens an answer without saving it: four digits for today, four for the
-// prediction, one for the step on the time frame (each 1 to 5). ?preset=3 opens a ready-made answer.
+// prediction, one for the feeling, from worried to hopeful (each 1 to 5). ?preset=3 opens a ready-made answer.
 const qs = new URLSearchParams(location.search);
 const digits = (qs.get("m") || "").replace(/[^1-9]/g, "").split("").map(Number);
-if (digits.length === 9 && digits.slice(0, 8).every(v => v <= B.steps) && digits[8] <= B.time.labels.length) {
-  showResult({ today: digits.slice(0, 4), prediction: digits.slice(4, 8), years: digits[8], frame: B.frame, at: new Date().toISOString() },
+if (digits.length === 9 && digits.slice(0, 8).every(v => v <= B.steps) && digits[8] <= B.feel.steps.length) {
+  showResult({ today: digits.slice(0, 4), prediction: digits.slice(4, 8), feel: digits[8], frame: B.frame, at: new Date().toISOString() },
     { saved: false, title: "An answer from a link", note: "Opened from a link. Nothing is saved." });
 } else if (qs.get("preset") !== null && B.presets[parseInt(qs.get("preset"), 10)]) {
   usePreset(parseInt(qs.get("preset"), 10));

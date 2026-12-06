@@ -25,8 +25,8 @@ network off.
 
 | Page | File | What it does |
 |---|---|---|
-| Landing and Explore | `index.html`, `js/explore.js` | One scrolling page. On top: the invitation to the survey. Below: a row of time frames that filters everything under it, the field (a bar chart per question, today up and prediction down, with the group's average move), the roll (every card in order of arrival). Saving cards to a file and adding cards from a file are hidden from visitors: open `index.html#data`. |
-| Survey | `survey.html`, `js/survey.js` | Made for touch. It opens on the framing line ("Where is technology taking the Netherlands?", the `frame` field of the content file, which may change per event) with one short sentence (four questions, a prediction and not a wish), then four questions on a five-step scale, each on two lines labelled "Today" and "Prediction"; the meaning of a chosen step shows under its line. Then the years, "How soon will it get there?", as a slider that settles on six stops: 5, 10, 15, 20, 25 and 30 years (decided on 2 Dec; 0 and ∞ were removed). Since 2 Dec the years come after the questions; `survey.html?time=first` asks them first, on the opening screen, to compare. Then one closing question, "Is this where you want it to go?" (yes, partly, no), kept with the card and printed on the receipt. Then one last step: consent (required), one line of reasoning and a "tip" of data (how long they have lived in the country, how much they work with digital technology), both optional. Then the receipt on its own screen. |
+| Landing and Explore | `index.html`, `js/explore.js` | One scrolling page. On top: the invitation to the survey. Below: a row of feelings (worried to hopeful) that filters everything under it, the field (a bar chart per question, today up and prediction down, with the group's average move), the roll (every card in order of arrival). Saving cards to a file and adding cards from a file are hidden from visitors: open `index.html#data`. |
+| Survey | `survey.html`, `js/survey.js` | Made for touch. It opens on the framing line ("Where is technology taking the Netherlands?", the `frame` field of the content file, which may change per event) with one short sentence (four questions, a prediction and not a wish), then four questions on a five-step scale, each on two lines labelled "Today" and "Prediction"; the meaning of a chosen step shows under its line. Then the feeling, "How do you feel about where it is going?", five steps from worried to hopeful, tapped like the questions (since 6 Dec it replaces the years question, 5 to 30 years; the wording matches the paper card). Then one closing question, "Is this where you want it to go?" (yes, partly, no), kept with the card and printed on the receipt. Then one last step: consent (required), one line of reasoning and a "tip" of data (how long they have lived in the country, how much they work with digital technology), both optional. Then the receipt on its own screen. |
 | Scenarios | `scenarios.html`, `js/scenarios.js` | The five ready-made predictions from the content file, chosen with a row of chips at the top: two scenarios from the zine, and the two edges and the middle of the scale. Each can be opened as an example receipt. |
 | About | `about.html` | The project description as written for the ThingsCon website, then the three questions of the research as a table, the three rules behind the scenario text, and a data policy, a disclaimer and terms of use in plain words. |
 
@@ -49,14 +49,14 @@ still name the country by hand: the two page descriptions in the `<head>` of `in
 ## Where things live
 
 - `js/content.js` is the single content source: the four questions, the 20 step descriptions (five steps per question), the
-  price lines, the time frame, the ready-made answers and the take-home questions. Site, receipt
+  price lines, the feeling question, the ready-made answers and the take-home questions. Site, receipt
   and paper card all read it. Edit text there and nowhere else.
 - `js/compose.js` assembles the scenario text from the chosen steps by a fixed rule, and generates
   a card's name from the price of its biggest move. Nothing is generated while a visitor answers,
   and there is no network call.
 - `js/receipt.js` builds the receipt: 32 characters per line, plain ASCII, for a 58 mm thermal
   printer. On screen it is one unbroken strip; it prints through the browser's print dialog.
-- `js/scale.js` is the five-dot control for the questions; `js/slider.js` is the years slider; `js/pattern.js` draws an answer as five labelled rows.
+- `js/scale.js` is the five-dot control for the questions and the feeling; `js/pattern.js` draws an answer as five labelled rows.
 - `js/store.js` keeps answers in the browser (localStorage) and handles the JSON file.
 - `js/invented.js` holds made-up cards so Explore is not empty before there are visitors. The
   page labels them as invented.
@@ -67,12 +67,12 @@ still name the country by hand: the two page descriptions in the `<head>` of `in
 ## Links that open an answer
 
 - `survey.html?m=232344532` opens an answer without saving it: four digits for today, four for
-  the prediction (each 1 to 5), one for the stop on the years slider (1 to 6).
+  the prediction (each 1 to 5), one for the feeling (1 = worried to 5 = hopeful).
 - `survey.html?preset=3` opens a ready-made answer (0 to 4).
 
 ## What is kept
 
-Marks, the time frame, the consent answer, and what a visitor chooses to add: one line of
+Marks, the feeling, the consent answer, and what a visitor chooses to add: one line of
 reasoning and a tip of data (how long they have lived in the Netherlands). Never a name.
 An optional email address is kept as a list of its own, never attached to a card. Right now it
 stays on the device it was typed on, like the cards: nothing sends it anywhere yet.
