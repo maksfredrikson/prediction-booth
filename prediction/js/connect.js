@@ -3,14 +3,22 @@
 //
 // The wall shows where every sticker went, never which colours were picked (Maks: "We show where
 // your stickers went, never which colours you picked. The colours are your key."). So:
-//   1. the visitor copies the dots on their card (as it is now: 8 taps, plus the feeling),
-//      and the site says how many booth cards have dots like these (POST /talk/find);
-//   2. they pick the colour of each of their four big stickers (4 taps; the small ones too when
-//      the big ones are all one colour). POST /talk/unlock checks them on the server, where the
-//      colours are kept. 5 wrong tries lock the card for a while (30 min, then longer).
-//   3. their card opens: its dots, their wish, the comments approved on it (GET /talk/mine), and
+//   1. Scan (first, experimental; Maks, 7 Dec: "fine to have nice scanning as long as we have a
+//      fallback with input"): the phone's camera, a card outline, one picture. The card reader runs
+//      in the browser (./cardreader.js, from the card-reader session: readCard(frame) ->
+//      {rows, colours, check}); the picture never leaves the phone. A clean read shows "Is this your
+//      card?" and opens it with the read positions and all eight colours. A refused camera, a failed
+//      read or an unsure one drops into the fallback with whatever was read filled in.
+//   2. Fallback, the part that must always work: the visitor copies the dots on their card (as it
+//      is now: 8 taps, plus the feeling), the site says how many booth cards have dots like these
+//      (POST /talk/find), then they pick the colour of each big sticker (4 taps; the small ones too
+//      when the big ones are all one colour).
+//   POST /talk/unlock checks positions and colours on the server, where the colours are kept.
+//   5 wrong tries lock the card for a while (30 min, then longer).
+//   3. Their card opens: its dots, their wish, the comments approved on it (GET /talk/mine), and
 //      "Did this card start a conversation?" (POST /talk/reply, linked to the card by its token).
-// The token stays on this phone (localStorage) until "Forget this card". No names, no photo.
+// The token stays on this phone (localStorage) until "Forget this card". No names, no photo sent.
+// ?mockscan=ok|unsure|fail stands in for the reader when testing (the local test card t-001).
 import { BOOTH as B } from "./content.js";
 import { el } from "./dots.js";
 import { rows } from "./rows.js";
@@ -30,6 +38,8 @@ const screen = document.getElementById("screen");
 const blank = () => ({ today: [null, null, null, null], prediction: [null, null, null, null], feel: null });
 let dots = blank();
 let big = [null, null, null, null], small = null;
+let read = null;        // what the scan read: {today, prediction, feel, big, small, unsure[]}
+let via = "tap";        // "scan" when the colours sent are the scan's
 let reply = { talk: null, who: null, moved: null, about: "" };
 
 // ---- small builders (as in the survey and the old talk page) ---------------------------
@@ -94,13 +104,131 @@ const label = c => "Amsterdam " + String(c.no ?? "").padStart(3, "0");
 function start() {
   const s = saved.get();
   if (s) return mine();
-  dots = blank(); big = [null, null, null, null]; small = null;
+  dots = blank(); big = [null, null, null, null]; small = null; read = null; via = "tap";
   mount(
     head("Your card", "Connect your card"),
-    el("p", "lead", "Copy the dots on your card, then tell the colours of your stickers. The colours are your key: the wall shows where your stickers went, never which colours you picked."),
-    el("p", "muted", "About 15 taps. No names, no photo. Then you see your card, the comments people left on it, and you can say if it started a conversation."),
+    el("p", "lead", "Scan your card to open it here. The colours of your stickers are your key: the wall shows where your stickers went, never which colours you picked."),
+    el("p", "muted", "No names. The picture stays on this phone. Then you see your card, the comments people left on it, and you can say if it started a conversation."),
     API ? null : el("p", "note", "This page works on talking.systems. Here it is not connected, so nothing is sent."),
-    actions(button("Start", "btn", copy)));
+    actions(button("Scan my card", "btn", scan)),
+    actions(button("Can't scan? Tap your dots instead", "linkbtn", () => copy())));
+}
+
+// ---- 1b. scan: the camera, an outline, one picture; the reader runs here ----------------------
+const MOCK = new URLSearchParams(location.search).get("mockscan");
+let reader = null;
+async function loadReader() {
+  if (MOCK) return { readCard: async () => {
+    await new Promise(r => setTimeout(r, 600));
+    if (MOCK === "fail") throw new Error("mock: no card found");
+    return { rows: { today: [2, 3, 2, 4], prediction: [4, 4, 4, 4], feel: 2 },
+      colours: { today: ["red", "blue", "yellow", "green"], prediction: ["pink", "pink", "white", "red"], feel: "blue" },
+      check: MOCK === "unsure" ? ["Q4.today"] : [] };
+  } };
+  if (!reader) reader = import("./cardreader.js");
+  return reader;
+}
+// the reader's answer, whatever its exact shape, as this page uses it
+const STEP = v => (Number.isInteger(v) && v >= 1 && v <= 5 ? v : null);
+const COL = v => { const c = String(v || "").replace("inside ", "").trim(); return COLOURS.some(x => x[0] === c) ? c : null; };
+function adapt(r) {
+  let src = r?.rows && !Array.isArray(r.rows) ? r.rows : r || {};
+  if (Array.isArray(r?.rows)) src = { today: r.rows.map(x => x?.today), prediction: r.rows.map(x => x?.prediction ?? x?.pred), feel: r.feel ?? r.rows.feel };
+  const four = (a, f) => [0, 1, 2, 3].map(i => f(Array.isArray(a) ? a[i] : null));
+  const c = r?.colours || {};
+  const out = { today: four(src.today, STEP), prediction: four(src.prediction, STEP), feel: STEP(src.feel),
+    big: four(c.today, COL), small: four(c.prediction, COL) };
+  const unsure = new Set((r?.check || []).map(x => Number(String(x).match(/Q(\d)/)?.[1])).filter(n => n >= 1 && n <= 4));
+  [0, 1, 2, 3].forEach(i => { if (out.today[i] == null || out.prediction[i] == null || out.big[i] == null) unsure.add(i + 1); });
+  out.unsure = [...unsure].sort();
+  out.clean = !out.unsure.length && !(r?.check || []).length && out.small.every(Boolean);
+  return out;
+}
+
+let stream = null;
+const stop = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+async function scan() {
+  const tap = actions(button("Can't scan? Tap your dots instead", "linkbtn", () => { stop(); copy(); }));
+  const note = el("p", "note", "Scanning is experimental. If it misses, tap your dots.");
+  const frame = el("div", "scanframe");
+  const video = el("video");
+  video.playsInline = true; video.muted = true; video.autoplay = true;
+  video.setAttribute("playsinline", "");
+  frame.append(video, el("div", "scanframe__card"));
+  const shoot = button("Scan", "btn", () => {
+    if (!video.videoWidth) return;
+    const c = document.createElement("canvas");
+    c.width = video.videoWidth; c.height = video.videoHeight;
+    c.getContext("2d").drawImage(video, 0, 0);
+    stop();
+    readFrame(c);
+  });
+  // no camera here (refused, none, or not https): the phone's own camera app, through a file input
+  const fileIn = () => {
+    const input = el("input");
+    input.type = "file"; input.accept = "image/*"; input.setAttribute("capture", "environment"); input.className = "photo-in";
+    input.addEventListener("change", async () => {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      try {
+        const img = await createImageBitmap(f, { imageOrientation: "from-image" });
+        const c = document.createElement("canvas");
+        c.width = img.width; c.height = img.height;
+        c.getContext("2d").drawImage(img, 0, 0);
+        readFrame(c);
+      } catch (e) { copy("The picture could not be opened. Tap your dots instead."); }
+    });
+    return input;
+  };
+  if (!MOCK && navigator.mediaDevices?.getUserMedia) {
+    mount(head("Step 1 of 2", "Scan your card"), el("p", "lead", "Lay the card flat in good light and fill the outline with it."), note, frame, actions(shoot), tap);
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      video.srcObject = stream;
+      return;
+    } catch (e) { stop(); }
+  }
+  // the mock, or no live camera: one picture through the phone's camera app
+  const input = fileIn();
+  mount(head("Step 1 of 2", "Scan your card"),
+    el("p", "lead", "Take a picture of the whole card, flat, in good light."), note, input,
+    actions(button(MOCK ? "Scan (test)" : "Take a picture", "btn", () => (MOCK ? readFrame(document.createElement("canvas")) : input.click()))), tap);
+}
+
+async function readFrame(canvas) {
+  mount(head("Step 1 of 2", "Reading your card..."), el("p", "muted", "This takes a few seconds. The picture stays on this phone."));
+  let r;
+  try {
+    const mod = await loadReader();
+    r = adapt(await mod.readCard(canvas));
+  } catch (e) {
+    return copy("The scan did not read your card. Tap your dots instead.");
+  }
+  read = r;
+  // fill in the fallback with what was read, so an unsure scan costs only the unsure taps
+  dots = { today: [...r.today], prediction: [...r.prediction], feel: r.feel };
+  big = [...r.big];
+  if (!r.clean) {
+    const qs = r.unsure.length ? r.unsure.join(r.unsure.length === 2 ? " and " : ", ").replace(/, (\d)$/, " and $1") : "";
+    return copy("The scan filled in what it read" + (qs ? " but was not sure about question " + qs : "") + ". Check the dots against your card, then the colours.");
+  }
+  confirmScan();
+}
+
+function confirmScan() {
+  const chips = el("div", "stack stack--s");
+  B.axes.forEach((ax, a) => {
+    const row = el("div", "chiprow");
+    const chip = (c, t) => { const i = el("i", "colourdot"); i.style.setProperty("--c", COLOURS.find(x => x[0] === c)?.[2] || "transparent"); const w = el("span"); w.append(i, t); return w; };
+    row.append(el("span", "line__name", (a + 1) + "."), chip(read.big[a], "big"), chip(read.small[a], "small"));
+    chips.append(row);
+  });
+  mount(
+    head("Step 2 of 2", "Is this your card?"),
+    rows([{ id: "scan", today: dots.today, prediction: dots.prediction, feel: dots.feel }], { one: true, feel: !!dots.feel }),
+    stack("stack--s", el("p", "muted", "The colours it read (only you see them):"), chips),
+    actions(button("Yes, open my card", "btn", () => { via = "scan"; small = [...read.small]; open(); })),
+    actions(button("No, let me check the dots", "linkbtn", () => copy())));
 }
 
 // ---- 2. copy the dots: one line per sticker, as on the card ------------------------------
@@ -120,7 +248,8 @@ function line(name, keyCls, get, set, onChange) {
   paint();
   return row;
 }
-function copy() {
+function copy(message) {
+  via = "tap"; small = null;
   const find = button("Find my card", "btn", look);
   const left = el("p", "muted");
   const check = () => {
@@ -148,6 +277,7 @@ function copy() {
   mount(
     head("Step 1 of 2", "Copy the dots on your card"),
     el("p", "lead", "Tap where each sticker sits on your card now. If you moved a sticker after the booth, tap where it is now."),
+    typeof message === "string" ? el("p", "note", message) : null,
     ...blocks,
     stack("stack--s", el("h2", "mid", B.feel.q), fboard),
     left,
@@ -218,9 +348,10 @@ async function open() {
   let r;
   try { r = await call("POST", "/talk/unlock", { ...dots, big, small }); }
   catch (e) { return failed(open, () => colours()); }
-  if (r.ok && r.j.more === "small") { small = [null, null, null, null]; return colours(0, "small"); }
+  if (r.ok && r.j.more === "small") { small = read ? [...read.small] : [null, null, null, null]; return colours(0, "small"); }
   if (r.ok && r.j.wrong) {
     const left = Number(r.j.left) || 0;
+    if (via === "scan") return copy("The scan did not open a card. " + (left ? left + (left === 1 ? " try" : " tries") + " left before the card locks for a while. " : "The card is now locked for a while. ") + "Check the dots against your card, then the colours.");
     if (small) small = [null, null, null, null];
     return colours(0, "big", left
       ? "These colours do not open a card with these dots. " + left + (left === 1 ? " try" : " tries") + " left before the card locks for a while."
@@ -236,7 +367,7 @@ async function open() {
       el("p", "lead", "After too many wrong colours the card locks, so nobody can guess their way in. Try again in " + (m >= 90 ? Math.round(m / 60) + " hours." : m + " minutes.")),
       actions(button("Back", "linkbtn", start)));
   }
-  if (r.status === 404) return notFound();
+  if (r.status === 404) return via === "scan" ? copy("No card from the booth matched the scan. Check the dots against your card.") : notFound();
   failed(open, () => colours(), r.status === 429 ? "Many people are trying right now. Try again in a minute." : null);
 }
 

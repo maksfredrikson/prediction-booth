@@ -343,3 +343,10 @@ svg .is-new { animation: pulse 1.25s ease-in-out 8; transform-box: fill-box; tra
 .swatch:hover { transform: scale(1.06); }
 .swatch[aria-checked="true"] { outline: 3px solid var(--ink); outline-offset: 4px; }
 .swatch:focus-visible { outline: 3px dashed var(--ink); outline-offset: 4px; }
+/* the scan step: the camera with the card's outline (A6 portrait, 105 x 148.5 mm) over it */
+.scanframe { position: relative; width: 100%; max-width: 520px; aspect-ratio: 3 / 4; background: #000; overflow: hidden; border: 1px solid var(--line); }
+.scanframe video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scanframe__card { position: absolute; left: 50%; top: 50%; height: 84%; aspect-ratio: 105 / 148.5; transform: translate(-50%, -50%); border: 2px dashed #f4f2ee; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35); pointer-events: none; }
+.chiprow { display: flex; gap: 18px; align-items: center; font-size: 14px; color: var(--muted); }
+.chiprow span { display: inline-flex; align-items: center; gap: 8px; }
+.colourdot { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--c); border: 1px solid var(--line); display: inline-block; }

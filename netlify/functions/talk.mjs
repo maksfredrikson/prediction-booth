@@ -303,7 +303,10 @@ async function review(req) {
 }
 
 // ---- the card's key: its sticker colours ---------------------------------------------------------
-// The visitor taps the dots on their card (as it is now), then picks the colour of each big sticker.
+// The visitor scans the card in the browser (the photo never leaves the phone; experimental), or taps
+// the dots on their card as it is now and picks the colour of each big sticker. Either way the same
+// check: positions within NEAR and every colour sent must match. The wall shows no colours, so a
+// photo of the wall, or of the card drawn on it, cannot open a card.
 // The dots narrow the booth's cards down to a few; the colours, which are never public, unlock one.
 // A wrong try counts against every card it could have been; after TRIES the card locks for a while.
 const secret = () => createHash("sha256").update("talking.systems card token\n" + (process.env.BOOTH_KEY || "")).digest();
@@ -368,10 +371,10 @@ async function unlock(req) {
   for (const c of open) {
     const k = key(c);
     if (!same(k.big, b.big)) continue;
-    if (k.small) {
-      if (!Array.isArray(b.small)) return json(200, { more: "small" });
-      if (!same(k.small, b.small)) continue;
-    }
+    // small stickers: checked whenever they are sent (a scan sends all eight colours), and asked for
+    // when the big ones are all one colour
+    if (Array.isArray(b.small)) { if (!same((c.colours.prediction || []).map(colour), b.small)) continue; }
+    else if (k.small) return json(200, { more: "small" });
     await s.delete(`lock/${c.id}`);
     return json(200, { token: c.id + "." + sign(c.id), card: own(c) });
   }
