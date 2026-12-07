@@ -282,7 +282,7 @@ function render(data, mode) {
 }
 
 // ---- data: places -------------------------------------------------------------------------
-// Rotterdam = the class pilot cards (data/wall-pilot.json); the booth's own place (default
+// Rotterdam = the class pilot cards (cards/rotterdam.json); the booth's own place (default
 // Amsterdam) = the card reader, live; All = both together; Last = only the newest card.
 // The line at the bottom switches between them (click, or keys 1-4); ?show=rotterdam|here|all|last.
 let liveOnce = false, liveData = null, lostSince = null, pilotData = null, knownLive = null;
