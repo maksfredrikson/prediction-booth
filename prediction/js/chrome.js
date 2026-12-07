@@ -19,6 +19,7 @@ if (btn) {
   label();
 }
 
+// one offline cache for the whole site, at its root (sw.js), whichever page registers it
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.register(new URL("../../sw.js", import.meta.url), { scope: new URL("../../", import.meta.url).pathname }).catch(() => {});
 }

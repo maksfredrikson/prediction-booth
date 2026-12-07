@@ -32,7 +32,9 @@ function button(text, cls, on) { const b = el("button", cls, text); b.type = "bu
 function mount(...nodes) {
   screen.textContent = "";
   const d = el("div", "screen stack stack--l");
-  d.append(el("div", "brand", "Prediction Booth"), ...nodes.filter(Boolean));
+  const brand = el("a", "brand", "talking.systems");
+  brand.href = "../../";
+  d.append(brand, ...nodes.filter(Boolean));
   screen.appendChild(d);
   window.scrollTo(0, 0);
 }
@@ -275,11 +277,14 @@ async function send() {
   }
 }
 
+// the way on: every card on the wall, this one among them
+const wall = () => { const a = el("a", "btn", "See the wall"); a.href = "../wall.html"; return a; };
 // 8. Thanks, and a way to take it back.
 function done(linked) {
   mount(
     head("Sent", linked ? "Thank you. Your card now counts on the wall." : "Thank you. Your reply now counts on the wall."),
     note(),
+    actions(wall()),
     el("p", "muted", "Changed your mind? Tap Delete my reply."),
     actions(button("Delete my reply", "btn btn--plain", () => removeScreen(s.id))));
 }

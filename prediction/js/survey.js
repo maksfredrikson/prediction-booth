@@ -298,8 +298,10 @@ function statusBox() {
     if (what === "busy-server") box.append(el("p", "note", "Many answers are arriving at once: try again in a minute. Your card stays on this device until then."), button("Try again", "linkbtn", "", retry));
     if (what === "sent") {
       box.append(el("p", "", "Your card now counts among the cards" + (d && d.no ? ", as online card " + String(d.no).padStart(3, "0") : "") + "." +
-          (d && d.consent === false ? " As you chose, it stays out of the publication: the site counts it but does not show its dots." : "")),
-        button("Delete my card", "linkbtn", "", () => remove(d.id, box)));
+          (d && d.consent === false ? " As you chose, it stays out of the publication: the site counts it but does not show its dots." : "")));
+      // on the wall it pulses among the others (wall.html?mine=): the loop from this card to the wall
+      if (d && d.consent !== false && d.id) box.append(link("wall.html?mine=" + encodeURIComponent(d.id), "See it on the wall"));
+      box.append(button("Delete my card", "linkbtn", "", () => remove(d.id, box)));
     }
   };
   return box;
@@ -336,7 +338,7 @@ function showResult(card, meta) {
   view = null;
   const again = () => { state = fresh(); history.replaceState(null, "", location.pathname); go(0); };
   const actions = el("div", "actions");
-  const see = meta.preset != null ? link("scenarios.html#" + (meta.preset + 1), "Back to scenarios") : link("index.html#explore", "See every card");
+  const see = meta.preset != null ? link("scenarios.html#" + (meta.preset + 1), "Back to scenarios") : link("wall.html", "See every card");
   if (meta.mine) { see.className = "btn"; actions.append(see); }
   else { see.className = "linkbtn"; actions.append(button("Answer yourself", "btn", "next", again), see); }
 

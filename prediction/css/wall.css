@@ -1,0 +1,192 @@
+/* The projected wall. Same face and ink as the site (css/site.css), sized in viewport units so
+   it reads from across a room on any projector. Designed for 16:9; one screen, no scrolling. */
+
+:root {
+  --bg: #141311;
+  --ink: #ece8e0;
+  --muted: #a8a399;
+  --line: #45423c;
+  --font: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+  --gut: 2.6vw;
+  color-scheme: dark;
+}
+:root[data-theme="light"] { --bg: #f4f2ee; --ink: #111111; --muted: #625d55; --line: #c9c4b9; color-scheme: light; }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; overflow: hidden;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 1.6vw; padding: 2vw var(--gut) 1.6vw;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 1.25vw; line-height: 1.25;
+}
+h1, h2, p { margin: 0; font: inherit; }
+[hidden] { display: none !important; }
+.muted { color: var(--muted); }
+.kicker { font-size: 1.05vw; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+/* ---- header: question line, where and when, the count ------------------- */
+.top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 3vw; align-items: end; padding-bottom: 1.4vw; border-bottom: 1px dashed var(--line); }
+.line { font-size: 2.6vw; font-weight: 500; letter-spacing: -0.02em; line-height: 1.08; margin-top: 0.6vw; }
+.top__where { text-align: right; font-size: 1.6vw; line-height: 1.3; }
+.where { font-weight: 700; }
+.demo { margin-top: 0.5vw; font-size: 1.05vw; letter-spacing: 0.04em; text-transform: uppercase; background: var(--ink); color: var(--bg); padding: 0.2vw 0.6vw; display: inline-block; }
+.top__count { text-align: right; min-width: 9vw; }
+.count { font-size: 5.4vw; font-weight: 700; line-height: 0.9; letter-spacing: -0.03em; }
+.top__count .muted { font-size: 1.4vw; }
+
+/* ---- four questions, two by two ------------------------------------------ */
+.qs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3vw; min-height: 0; }
+.q { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.8vw; min-height: 0; }
+.q + .q { border-left: 1px dashed var(--line); padding-left: 3vw; margin-left: -1.5vw; }
+.q__head { display: flex; flex-direction: column; gap: 0.6vw; min-height: 7.4vw; }
+.q__text { font-size: 1.75vw; font-weight: 700; line-height: 1.15; }
+.q__text b { color: var(--muted); font-weight: 500; margin-right: 0.6em; }
+.shift { font-size: 1.5vw; white-space: nowrap; }
+.shift span + span { margin-left: 1.1em; }
+.shift .zero { color: var(--muted); }
+.q__chart { width: 100%; height: 100%; min-height: 0; display: block; overflow: visible; }
+.poles { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4vw; font-size: 1.15vw; min-height: 4.2em; line-height: 1.2; color: var(--muted); }
+.poles span:last-child { text-align: right; }
+
+/* ---- marks ---------------------------------------------------------------- */
+svg .axis { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 5; fill: none; }
+svg .step { fill: var(--bg); stroke: var(--ink); stroke-width: 2; }
+svg .steplabel { fill: var(--muted); font-family: var(--font); font-size: 20px; text-anchor: middle; }
+svg .today { fill: url(#ht); stroke: var(--ink); stroke-width: 2; }
+svg .pred { fill: var(--ink); }
+/* a dot in the colour of the visitor's own sticker; a thin ring of background keeps stacked dots apart */
+svg .sticker { stroke: var(--bg); stroke-width: 3; }
+:root[data-theme="light"] svg .sticker { stroke: var(--ink); stroke-width: 1.5; }
+.key__colours { display: inline-flex; gap: 0.25vw; }
+.key__colours i { width: 0.9vw; height: 0.9vw; border-radius: 50%; display: inline-block; }
+svg .arrow { stroke: var(--ink); stroke-width: 12; fill: none; stroke-linecap: round; }
+svg .arrowhead { fill: var(--ink); }
+svg .none { fill: var(--muted); font-family: var(--font); font-size: 22px; text-anchor: middle; }
+svg .num { fill: var(--muted); font-family: var(--font); font-size: 22px; text-anchor: middle; }
+.key svg .today { fill: var(--ink); fill-opacity: 0.35; }
+
+/* a card that just arrived: its dots pulse for ten seconds */
+svg .is-new { animation: pulse 1.25s ease-in-out 8; transform-box: fill-box; transform-origin: center; }
+@keyframes pulse { 50% { transform: scale(1.35); } }
+
+/* ---- bottom strip: feeling, wish, key -------------------------------------- */
+.bottom { display: grid; grid-template-columns: 1.2fr 1.3fr 0.9fr; gap: 4vw; align-items: end; padding-top: 1.2vw; border-top: 1px dashed var(--line); }
+.bottom .sub { font-size: 1.45vw; font-weight: 700; margin-bottom: 0.4vw; }
+.feel__chart, .wish__chart { width: 100%; height: 5.2vw; display: block; overflow: visible; }
+.key { display: flex; flex-direction: column; gap: 0.45vw; font-size: 1.15vw; }
+.key__row { display: flex; align-items: center; gap: 0.8vw; }
+.key svg { width: 1.9vw; height: 1.9vw; flex: none; }
+.status { margin-top: 0.4vw; font-size: 0.95vw; }
+
+/* ---- ?layout=rows: one full-width row per question, poles at both ends of the steps ---- */
+body.rows .qs { grid-template-columns: 1fr; grid-auto-rows: minmax(0, 1fr); gap: 0; }
+body.rows .q { grid-template-columns: 24vw 13vw minmax(0, 1fr) 13vw; grid-template-rows: minmax(0, 1fr); align-items: center; gap: 0 1.6vw; padding: 0.5vw 0; }
+body.rows .q + .q { border-left: 0; padding-left: 0; margin-left: 0; border-top: 1px dashed var(--line); }
+body.rows .q__head { grid-column: 1; grid-row: 1; min-height: 0; gap: 0.4vw; }
+body.rows .q__chart { grid-column: 3; grid-row: 1; }
+body.rows .poles { display: contents; }
+body.rows .poles span { grid-row: 1; font-size: 1.25vw; }
+body.rows .poles span:first-child { grid-column: 2; text-align: right; }
+body.rows .poles span:last-child { grid-column: 4; text-align: left; }
+/* five rows (four questions and the feeling): tighter heads, a lower footer */
+body.rows { gap: 1vw; }
+body.rows .q__text { font-size: 1.4vw; line-height: 1.12; }
+body.rows .q__head { gap: 0.15vw; }
+body.rows .shift { font-size: 1.2vw; }
+body.rows .poles span { font-size: 1.1vw; }
+body.rows .wish__chart { height: 3.8vw; }
+body.rows .bottom { padding-top: 0.8vw; }
+body.rows .key { gap: 0.25vw; font-size: 1vw; }
+
+/* the wish headline: one sentence, as big as the questions */
+.wish__line { font-size: 2.2vw; font-weight: 700; line-height: 1.1; margin-bottom: 0.4vw; }
+body.rows .wish__line { font-size: 1.8vw; }
+
+/* ---- ?look=poster: minimal, the dots carry it ------------------------------------------ */
+body.poster { gap: 0.6vw; }
+body.poster .top { border-bottom: 0; padding-bottom: 0.4vw; }
+body.poster .line { font-size: 2.2vw; }
+body.poster .shift { display: none; }
+body.poster .q + .q { border-top: 0; }
+body.poster .q { grid-template-columns: 22vw 11vw minmax(0, 1fr) 11vw; }
+body.poster .q__text { font-size: 1.3vw; font-weight: 500; }
+body.poster .q__text b { display: none; }
+body.poster .poles span { font-size: 1vw; color: var(--muted); }
+body.poster svg .axis { stroke: var(--ink); stroke-dasharray: none; stroke-width: 1.5; }
+body.poster svg .step { stroke: var(--muted); stroke-width: 1.5; }
+body.poster .bottom { border-top: 0; grid-template-columns: 1fr auto; align-items: end; padding-top: 0; }
+body.poster #feelBox, body.poster #wish-h, body.poster .wish__chart { display: none !important; }
+body.poster .wish__line { font-size: 2.6vw; font-weight: 500; margin: 0; }
+body.poster .key { flex-direction: row; gap: 2vw; align-items: center; font-size: 1vw; color: var(--muted); }
+body.poster .key__row:nth-child(n+3) { display: none; }
+body.poster .status { display: none; }
+
+/* the places line: Rotterdam, the booth's place, All, Last. Hidden except on the poster */
+.places { display: none; }
+body.poster .places { display: flex; gap: 2.4vw; align-items: baseline; }
+/* as in the site's navigation: a small ring before each place, a filled dot before the one shown */
+.places button { font: inherit; font-size: 2vw; font-weight: 500; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 0.7vw; }
+.places button::before { content: ""; flex: none; width: 0.75vw; height: 0.75vw; border-radius: 50%; border: 2px solid currentColor; }
+.places button[aria-pressed="true"] { color: var(--ink); }
+.places button[aria-pressed="true"]::before { width: 1.1vw; height: 1.1vw; background: var(--ink); border-color: var(--ink); }
+body.poster #wishBox { display: none !important; }
+
+/* poster header: the big question leads, one line of detail under it (place · date · cards) */
+.detail { display: none; }
+body.poster .top { grid-template-columns: 1fr; }
+body.poster .top .kicker, body.poster .top__where, body.poster .top__count { display: none; }
+body.poster .line { font-size: 3.6vw; margin-top: 0; }
+body.poster .detail { display: block; margin-top: 0.7vw; font-size: 1.6vw; color: var(--muted); }
+
+/* poster, full width (Maks): each row = the question on one line, the line of dots across the
+   whole width, the two poles' words under its ends, left and right. Nothing in between. */
+body.poster .q { grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.15vw 2vw; padding: 0.35vw 0 0.5vw; align-items: stretch; }
+body.poster .q__head { grid-column: 1 / -1; grid-row: 1; }
+body.poster .q__text { font-size: 1.35vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.poster .q__chart { grid-column: 1 / -1; grid-row: 2; }
+body.poster .poles span { grid-row: 3; font-size: 1.05vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: start; }
+body.poster .poles span:first-child { grid-column: 1; text-align: left; }
+body.poster .poles span:last-child { grid-column: 2; text-align: right; }
+body.poster .q { padding-top: 0.9vw; }
+body.poster svg .axis, body.poster svg .step { vector-effect: non-scaling-stroke; stroke-width: 2px; }
+body.poster svg .step { stroke: var(--ink); }
+body.poster svg .arrow { stroke-width: 18; }
+
+/* talk follow-up: conversations the cards started, reported afterwards by phone */
+.talk { text-align: right; line-height: 1.2; }
+.talk__n { font-size: 1.5vw; }
+.talk__n b { font-size: 3.2vw; font-weight: 700; letter-spacing: -0.02em; margin-right: 0.3em; vertical-align: -0.12em; }
+.talk__s { font-size: 1.1vw; margin-top: 0.2vw; }
+body.poster .top { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+svg .moved { fill: none; stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+/* after the talk: a line from the booth dot to where the card has it now */
+svg .nowline { stroke: var(--ink); stroke-width: 2px; stroke-dasharray: 2 5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+/* poster: the question keeps the full width; the counter sits on the detail line, right */
+body.poster .top__title { display: contents; }
+body.poster .line { grid-column: 1 / -1; grid-row: 1; }
+body.poster .detail { grid-column: 1; grid-row: 2; align-self: end; }
+body.poster .talk { grid-column: 2; grid-row: 2; }
+
+/* poster, 6 Dec (Maks): the choice of cards hides behind ⋯ at the right end of the detail line;
+   the sticker key moves to the bottom left */
+.more { display: none; }
+body.poster .top { grid-template-columns: minmax(0, 1fr) auto auto; }
+body.poster .more { display: block; position: relative; grid-column: 3; grid-row: 2; align-self: end; }
+.more__btn { font: inherit; font-size: 2.2vw; line-height: 1; color: var(--muted); background: none; border: 0; padding: 0 0.2vw; cursor: pointer; }
+.more__btn:hover, .more__btn[aria-expanded="true"] { color: var(--ink); }
+body.poster .more .places { display: none; position: absolute; right: 0; top: calc(100% + 0.8vw); z-index: 5;
+  flex-direction: column; align-items: flex-start; gap: 0.9vw; padding: 1.2vw 1.6vw;
+  background: var(--bg); border: 1px solid var(--line); white-space: nowrap; }
+body.poster .more.is-open .places { display: flex; }
+body.poster .more .places button { font-size: 1.5vw; }
+body.poster .bottom { grid-template-columns: 1fr; justify-items: start; }
+body.poster .key { justify-content: flex-start; }
+/* the key's two dots: plain white (the ink), no tint (Maks, 6 Dec) */
+.key svg .today, .key svg .pred { fill: var(--ink); fill-opacity: 1; stroke: none; }
+
+/* poster without words (Maks, 6 Dec): each row is only its line and its dots */
+body.bare .q__head, body.bare .poles { display: none; }
+body.bare .q { grid-template-rows: minmax(0, 1fr); padding: 0.4vw 0; }
+body.bare .q__chart { grid-row: 1; }

@@ -1,7 +1,9 @@
 {
- "place": "Rotterdam",
+ "place": "Rotterdam, class pilot",
  "date": "2 Dec 2026",
  "what": "Class pilot: 8 paper cards with stickers, photographed on 2 Dec 2026 and read by the card reader (s3/prototypes/card-reader, debug/reads.json). Unsure = the reader's confidence was not high. These cards asked the years, not the feeling.",
+ "wishNote": "asked in the room as yes / no, not per card: 7 no, 1 undecided (Maks, 6 Dec)",
+ "count": 8,
  "cards": [
   {
    "id": "rotterdam-1",
@@ -32,13 +34,16 @@
      "blue",
      "yellow",
      "green"
-    ]
+    ],
+    "years": "blue"
    },
    "unsure": [
     "Q4"
    ],
    "years": 10,
-   "feel": null
+   "feel": null,
+   "wish": "no",
+   "layout": "years"
   },
   {
    "id": "rotterdam-2",
@@ -69,11 +74,14 @@
      "white",
      "yellow",
      "blue"
-    ]
+    ],
+    "years": "red"
    },
    "unsure": [],
    "years": 15,
-   "feel": null
+   "feel": null,
+   "wish": "no",
+   "layout": "years"
   },
   {
    "id": "rotterdam-3",
@@ -104,11 +112,14 @@
      "red",
      "red",
      "red"
-    ]
+    ],
+    "years": "blue"
    },
    "unsure": [],
    "years": 20,
-   "feel": null
+   "feel": null,
+   "wish": "no",
+   "layout": "years"
   },
   {
    "id": "rotterdam-4",
@@ -139,7 +150,8 @@
      "yellow",
      "green",
      "green"
-    ]
+    ],
+    "years": "yellow"
    },
    "unsure": [
     "Q1",
@@ -148,7 +160,9 @@
     "Q4"
    ],
    "years": 15,
-   "feel": null
+   "feel": null,
+   "wish": "no",
+   "layout": "years"
   },
   {
    "id": "rotterdam-5",
@@ -179,11 +193,14 @@
      "white",
      "blue",
      "green"
-    ]
+    ],
+    "years": "red"
    },
    "unsure": [],
    "years": 10,
-   "feel": null
+   "feel": null,
+   "wish": "no",
+   "layout": "years"
   },
   {
    "id": "rotterdam-6",
@@ -214,11 +231,14 @@
      "yellow",
      "white",
      "red"
-    ]
+    ],
+    "years": "yellow"
    },
    "unsure": [],
    "years": 5,
-   "feel": null
+   "feel": null,
+   "wish": "no",
+   "layout": "years"
   },
   {
    "id": "rotterdam-7",
@@ -249,11 +269,14 @@
      "white",
      "red",
      "yellow"
-    ]
+    ],
+    "years": "green"
    },
    "unsure": [],
    "years": 10,
-   "feel": null
+   "feel": null,
+   "wish": "no",
+   "layout": "years"
   },
   {
    "id": "rotterdam-8",
@@ -284,14 +307,17 @@
      "red",
      "green",
      "yellow"
-    ]
+    ],
+    "years": "green"
    },
    "unsure": [
     "Q1",
     "Q4"
    ],
    "years": 10,
-   "feel": null
+   "feel": null,
+   "wish": "partly",
+   "layout": "years"
   }
  ]
 }

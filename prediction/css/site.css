@@ -1,4 +1,5 @@
-/* Prediction Booth. One stylesheet for Survey, Explore, Scenarios, About and the talk page.
+/* talking.systems and the Prediction Booth. One stylesheet for the project page, Survey, the wall
+   (website version), Scenarios, About and the talk page.
    Layout: a plain navigation column on the left, one wide working area on the right.
    One kind of information per screen, one clear action per screen.
    Type and marks follow the projected wall (css/wall.css): one monospace face, ink on a dark
@@ -310,3 +311,23 @@ dialog.card { width: min(980px, calc(100vw - 24px)); }
   .cardview__photo { max-width: 340px; }
   .row__poles span { font-size: 12px; }
 }
+
+/* ---- the project page's one spot: Start survey, Feedback ---------------------------- */
+.spot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; max-width: 980px; }
+.spot__item { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; text-decoration: none; }
+.spot__item .btn { min-width: 220px; justify-content: center; }
+.spot__item:hover .btn { opacity: .85; }
+.spot__item:hover .btn--plain { background: var(--soft); opacity: 1; }
+.spot__item .muted { max-width: 34ch; line-height: 1.5; }
+@media (max-width: 860px) {
+  .spot { grid-template-columns: minmax(0, 1fr); }
+  .spot__item .btn { width: 100%; }
+}
+
+/* after a conversation: a ring round a moved card's dots, a dotted line to where they are now */
+svg .moved { display: inline; fill: none; stroke: var(--ink); stroke-width: 1.5; }
+svg .nowline { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; }
+.dotkey svg .moved { fill: none; stroke: var(--ink); stroke-width: 2; }
+/* a card just added on this device pulses for a while on the wall */
+svg .is-new { animation: pulse 1.25s ease-in-out 8; transform-box: fill-box; transform-origin: center; }
+@keyframes pulse { 50% { transform: scale(1.35); } }

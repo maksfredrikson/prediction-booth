@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The wall · talking.systems</title>
+<meta name="description" content="Every Prediction Booth card on one wall: where people see the Netherlands today, and where they think technology is taking it.">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23111'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23f4f2ee'/%3E%3C/svg%3E">
+<!-- The wall: every card as dots. One page, two ways of opening it.
+     The website (talking.systems/prediction/wall.html): the wall in the site's frame, then the cards
+       themselves (the photos as the source). Cards: Rotterdam (cards/rotterdam.json), the booth
+       (cards/thingscon.json) and, once the talk server is connected, the online answers. js/wallsite.js.
+     The projector at the booth (one screen, no scrolling, live from the card reader): opened from
+       the wall server on port 4430 (python3 -m http.server 4430 --bind 127.0.0.1, from the repo), or
+       anywhere with ?booth or any projector option. js/wall.js. Its options:
+       ?place=ThingsCon, Amsterdam&date=11 Dec 2026  ?demo=1 (pilot cards)
+       ?src=<url of scans.json>  ?theme=light  ?every=2 (seconds between checks)
+       ?look=poster  ?layout=rows  ?show=nl|rotterdam|here|last|online (keys 1-5)  ?dots=stack  ?colours=0
+       ?labels=1  ?talk=<base url of the talk server> (conversation counter, rings, online answers)
+     ?site opens the website's version anywhere (for checking it locally). -->
+<script>
+(function () {
+  var p = new URLSearchParams(location.search), d = document.documentElement;
+  var keys = ["booth", "look", "layout", "demo", "src", "every", "show", "dots", "colours", "labels", "talk", "place", "date", "mark"];
+  var booth = !p.has("site") && (location.port === "4430" || keys.some(function (k) { return p.has(k); }));
+  d.dataset.mode = booth ? "booth" : "site";
+  if (booth) document.title = "Prediction Booth · Wall";
+  try { if (!booth && localStorage.getItem("prediction-booth-theme") === "light") d.dataset.theme = "light"; } catch (e) {}
+  document.write('<link rel="stylesheet" href="css/' + (booth ? "wall" : "site") + '.css">');
+})();
+</script>
+</head>
+<body>
+<template id="booth">
+<header class="top">
+  <div class="top__title">
+    <div class="kicker">Prediction Booth</div>
+    <h1 class="line" id="line">Where is technology taking the Netherlands?</h1>
+    <p class="detail" id="detail"></p>
+  </div>
+  <div class="top__where">
+    <div class="where" id="where">ThingsCon, Amsterdam</div>
+    <div class="when muted" id="when">11 Dec 2026</div>
+    <div class="demo" id="demo" hidden>Sample: Rotterdam class pilot, 2 Dec 2026. Not ThingsCon.</div>
+  </div>
+  <div class="talk" id="talk" hidden>
+    <div class="talk__n"><b id="talkN">0</b> <span id="talkWord">conversations reported so far</span></div>
+    <div class="talk__s muted" id="talkSeveral"></div>
+  </div>
+  <!-- poster: ⋯ right of the detail line opens the choice of cards (NL, Rotterdam, here, Last; keys 1-4) -->
+  <div class="more" id="more">
+    <button type="button" class="more__btn" id="moreBtn" aria-expanded="false" aria-controls="places" aria-label="Which cards">⋯</button>
+    <nav class="places" id="places" aria-label="Which cards"></nav>
+  </div>
+  <div class="top__count">
+    <div class="count" id="count">0</div>
+    <div class="muted" id="countLabel">cards</div>
+  </div>
+</header>
+
+<main class="qs" id="qs" aria-live="polite"></main>
+
+<footer class="bottom">
+  <section class="feel" id="feelBox" aria-labelledby="feel-h">
+    <h2 class="sub" id="feel-h">How do you feel about it?</h2>
+    <svg class="feel__chart" id="feel" viewBox="0 0 1000 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg>
+  </section>
+  <section class="wish" id="wishBox" aria-labelledby="wish-h" hidden>
+    <h2 class="sub" id="wish-h">Is this where you want it to go?</h2>
+    <p class="wish__line" id="wishLine"></p>
+    <svg class="wish__chart" id="wish" viewBox="0 0 500 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg>
+  </section>
+  <section class="key" aria-label="How to read">
+    <div class="key__row"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" class="today"/></svg><span>today · big sticker, below the line</span></div>
+    <div class="key__row"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="10" class="pred"/></svg><span>where it is going · small sticker, above the line</span></div>
+    <div class="key__row" id="keyColours"><span class="key__colours" aria-hidden="true"><i style="background:#e8483b"></i><i style="background:#f4c22f"></i><i style="background:#3cae5c"></i><i style="background:#3b80db"></i></span><span>each dot in its sticker's colour</span></div>
+    <div class="key__row"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 20 H30" class="arrow"/><path d="M26 11 L36 20 L26 29 Z" class="arrowhead"/></svg><span>the room's shift</span></div>
+    <div class="status muted" id="status">Starting…</div>
+  </section>
+</footer>
+</template>
+
+<template id="site">
+<aside class="side">
+  <a class="brand" href="../">talking.systems</a>
+  <nav aria-label="Sections">
+    <a href="survey.html">Survey</a>
+    <a href="wall.html" aria-current="page">Wall</a>
+    <a href="talk/">Feedback</a>
+    <a href="scenarios.html">Scenarios</a>
+    <a href="about.html">About</a>
+  </nav>
+  <button class="theme" type="button" aria-label="Switch to light" title="Light or dark"></button>
+</aside>
+
+<main class="main">
+  <section class="sec stack stack--l" id="explore" aria-labelledby="wall-h">
+    <div class="stack stack--s" id="data">
+      <div class="kicker">The wall</div>
+      <h1 class="big" id="wall-h" data-line>Where is technology taking the Netherlands?</h1>
+      <p class="detail" id="detail" aria-live="polite"></p>
+    </div>
+    <nav class="places" id="places" aria-label="Which cards" hidden></nav>
+    <div id="field"></div>
+    <div id="key"></div>
+    <p class="muted read">The same wall as the one projected at the booth: every card that was scanned there, and every card added on this site. <a href="survey.html">Add yours</a>.</p>
+  </section>
+
+  <section class="sec stack" id="cards" aria-labelledby="cards-h">
+    <div class="stack stack--s">
+      <div class="kicker">The source</div>
+      <h2 class="mid" id="cards-h">The cards themselves</h2>
+      <p class="muted read" id="cards-note"></p>
+    </div>
+    <div class="cardgrid" id="grid"></div>
+  </section>
+</main>
+
+<dialog class="card" id="card" aria-labelledby="card-title"></dialog>
+</template>
+
+<script>
+(function () {
+  var site = document.documentElement.dataset.mode === "site";
+  document.body.append(document.getElementById(site ? "site" : "booth").content.cloneNode(true));
+  (site ? ["js/chrome.js", "js/wallsite.js"] : ["js/wall.js"]).forEach(function (src) {
+    var s = document.createElement("script");
+    s.type = "module"; s.src = src;
+    document.body.append(s);
+  });
+})();
+</script>
+</body>
+</html>
