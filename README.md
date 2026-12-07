@@ -29,8 +29,9 @@ Online:
    On the wall, online cards have their own place, Online.
 7. **Connect your card** (`/connect/`, the card's QR code; `/talk/` and `/prediction/talk/` forward
    there). First, experimental: **Scan my card**, the phone's camera with the card's outline; the card
-   reader runs in the browser (`js/cardreader.js`, `readCard(frame) -> {rows, colours, check}`, from
-   the card-reader session) and the picture never leaves the phone. A clean read asks "Is this your
+   reader runs in the browser (`js/cardreader.js`, plain JS, 49 KB, no OpenCV, a copy of
+   `s3/prototypes/card-reader/browser/cardreader.js`: copy it again when the reader changes; the outline
+   is passed as `guide`; `ok: false` or an error is no read, and nothing is filled in from it) and the picture never leaves the phone. A clean read asks "Is this your
    card?" and opens it with the read positions and all eight colours. A refused camera (then the
    phone's camera app), a failed read or an unsure one drops into the fallback with what was read
    filled in. The fallback, which must always work: **Can't scan? Tap your dots instead**, the dots

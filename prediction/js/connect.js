@@ -5,8 +5,10 @@
 // your stickers went, never which colours you picked. The colours are your key."). So:
 //   1. Scan (first, experimental; Maks, 7 Dec: "fine to have nice scanning as long as we have a
 //      fallback with input"): the phone's camera, a card outline, one picture. The card reader runs
-//      in the browser (./cardreader.js, from the card-reader session: readCard(frame) ->
-//      {rows, colours, check}); the picture never leaves the phone. A clean read shows "Is this your
+//      in the browser (./cardreader.js, copied from s3/prototypes/card-reader/browser, plain JS, no
+//      OpenCV: readCard(canvas, {guide}) -> {ok, today, prediction, feel, colours, check}, its
+//      README); the picture never leaves the phone. ok: false (the printed dots did not anchor the
+//      grid) is no read at all: nothing is filled in from it. A clean read shows "Is this your
 //      card?" and opens it with the read positions and all eight colours. A refused camera, a failed
 //      read or an unsure one drops into the fallback with whatever was read filled in.
 //   2. Fallback, the part that must always work: the visitor copies the dots on their card (as it
@@ -18,7 +20,7 @@
 //   3. Their card opens: its dots, their wish, the comments approved on it (GET /talk/mine), and
 //      "Did this card start a conversation?" (POST /talk/reply, linked to the card by its token).
 // The token stays on this phone (localStorage) until "Forget this card". No names, no photo sent.
-// ?mockscan=ok|unsure|fail stands in for the reader when testing (the local test card t-001).
+// ?mockscan=ok|unsure|fail|noanchor stands in for the reader when testing (the local test card t-001).
 import { BOOTH as B } from "./content.js";
 import { el } from "./dots.js";
 import { rows } from "./rows.js";
@@ -118,10 +120,11 @@ function start() {
 const MOCK = new URLSearchParams(location.search).get("mockscan");
 let reader = null;
 async function loadReader() {
-  if (MOCK) return { readCard: async () => {
+  if (MOCK) return { guideFor: () => null, readCard: async () => {
     await new Promise(r => setTimeout(r, 600));
     if (MOCK === "fail") throw new Error("mock: no card found");
-    return { rows: { today: [2, 3, 2, 4], prediction: [4, 4, 4, 4], feel: 2 },
+    if (MOCK === "noanchor") return { ok: false, reason: "not-aligned", check: ["Q1", "Q2", "Q3", "Q4", "feel"] };
+    return { ok: true, rows: { today: [2, 3, 2, 4], prediction: [4, 4, 4, 4], feel: 2 },
       colours: { today: ["red", "blue", "yellow", "green"], prediction: ["pink", "pink", "white", "red"], feel: "blue" },
       check: MOCK === "unsure" ? ["Q4.today"] : [] };
   } };
@@ -155,14 +158,19 @@ async function scan() {
   video.playsInline = true; video.muted = true; video.autoplay = true;
   video.setAttribute("playsinline", "");
   frame.append(video, el("div", "scanframe__card"));
-  const shoot = button("Scan", "btn", () => {
+  const shoot = button("Scan", "btn", async () => {
     if (!video.videoWidth) return;
     const c = document.createElement("canvas");
     c.width = video.videoWidth; c.height = video.videoHeight;
     c.getContext("2d").drawImage(video, 0, 0);
+    // where the outline sat over the video, taken while the video is still on screen: it helps the
+    // reader find a black card on a dark table
+    let guide = null;
+    try { guide = (await loadReader()).guideFor(video, frame.querySelector(".scanframe__card")); } catch (e) {}
     stop();
-    readFrame(c);
+    readFrame(c, guide);
   });
+  loadReader().catch(() => {});   // start loading the reader while the visitor lines up the card
   // no camera here (refused, none, or not https): the phone's own camera app, through a file input
   const fileIn = () => {
     const input = el("input");
@@ -195,15 +203,17 @@ async function scan() {
     actions(button(MOCK ? "Scan (test)" : "Take a picture", "btn", () => (MOCK ? readFrame(document.createElement("canvas")) : input.click()))), tap);
 }
 
-async function readFrame(canvas) {
+async function readFrame(canvas, guide) {
   mount(head("Step 1 of 2", "Reading your card..."), el("p", "muted", "This takes a few seconds. The picture stays on this phone."));
-  let r;
+  let raw;
   try {
     const mod = await loadReader();
-    r = adapt(await mod.readCard(canvas));
-  } catch (e) {
-    return copy("The scan did not read your card. Tap your dots instead.");
-  }
+    raw = await mod.readCard(canvas, guide ? { guide } : {});
+  } catch (e) { raw = null; }
+  // no read: the reader failed, or it could not line up the card's printed dots (ok: false), when
+  // its dots may be a whole row off. Nothing is filled in from it.
+  if (!raw || raw.ok === false) return missed();
+  const r = adapt(raw);
   read = r;
   // fill in the fallback with what was read, so an unsure scan costs only the unsure taps
   dots = { today: [...r.today], prediction: [...r.prediction], feel: r.feel };
@@ -213,6 +223,14 @@ async function readFrame(canvas) {
     return copy("The scan filled in what it read" + (qs ? " but was not sure about question " + qs : "") + ". Check the dots against your card, then the colours.");
   }
   confirmScan();
+}
+
+function missed() {
+  mount(head("Step 1 of 2", "The scan could not read your card"),
+    el("p", "lead", "Lay the whole card flat in good light and fill the outline, or tap your dots instead."),
+    el("p", "note", "Scanning is experimental."),
+    actions(button("Scan again", "btn", scan)),
+    actions(button("Tap my dots instead", "linkbtn", () => { dots = blank(); big = [null, null, null, null]; read = null; copy(); })));
 }
 
 function confirmScan() {
