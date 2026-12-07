@@ -4,12 +4,13 @@ Where is technology taking the Netherlands? A visitor marks on four questions ho
 country today and where they think it is going, and how they feel about it. Since 6 Dec the booth
 prints nothing: visitors put stickers on a paper card, the card reader scans it, the wall shows it,
 and later the card's QR code leads to talking.systems/connect, where the visitor opens their card. The
-site shows every card on the wall (the projected wall's own drawing), lets anyone leave a comment on a
-card, and lets people without a card answer on screen.
+site shows every card on the wall (on the wall page since 7 Dec as one block per card, see "The
+wall"), lets anyone leave a comment on a card, and lets people without a card answer on screen.
 
 We show where your stickers went, never which colours you picked. The colours are your key. (Since
-7 Dec: no sticker colours and no photos of cards anywhere public. The dots are coloured by the card's
-feeling, worried to hopeful; the sticker colours stay on the server and open the card on connect/.)
+7 Dec: no sticker colours and no photos of cards anywhere public. On the projector and the project
+page the dots are coloured by the card's feeling, worried to hopeful; the website's wall page is in
+one ink. The sticker colours stay on the server and open the card on connect/.)
 
 ## The journey, from paper card to website (7 Dec)
 
@@ -112,7 +113,7 @@ Then open http://localhost:8888. The function runs locally with a local stand-in
 | Page | File | What it does |
 |---|---|---|
 | Project page | `/index.html` (the root) | talking.systems. The question, then one spot with two buttons: **Start survey** (the survey) and **Connect your card** (`/connect/`, the card page), each with one line on who it is for. Then the wall with every card (`js/cards.js`, `js/rows.js`), links to the full wall and the cards themselves, and "How it goes": the loop from paper card to wall to conversation, in five lines. |
-| The wall | `wall.html`, `js/wallsite.js` (website), `js/wall.js` + `css/wall.css` (projector), `js/piles.js`, `js/cards.js`, `cards/` | Replaces Explore (7 Dec). One page, opened two ways (see "The wall"). On the website: the projected wall's drawing in the site's frame. One full-width line per question with five points and the poles' words under its ends; every card adds a big dot below the line (today, the big sticker) and a small one above it (where it is going, the small sticker), in its card's feeling colour (in ink when the card gave no feeling); a thick arrow is the room's shift; the feeling is a fifth row. A ● ○ line chooses the cards (All, Rotterdam, Amsterdam, Online), shown once there is more than one place. The detail line names the places and counts the cards, the online answers kept out of the publication (`withheld`) and the conversations reported. Then the cards themselves, each drawn from its dots and opening its read (`cards/rotterdam.json` for the 8 Rotterdam class pilot cards of 2 Dec 2026, `cards/thingscon.json`, the feed), the reader's doubts, the text the booth makes of it, and a comment box (`POST /talk/comment`, held for review). No photos and no sticker colours (7 Dec). |
+| The wall | `wall.html`; website: `js/wallsite.js`, `js/hist.js`, `css/site-next.css`, `css/tokens.css`, `fonts/`; projector: `js/wall.js`, `css/wall.css`, `js/piles.js`; both: `js/cards.js`, `cards/` | Replaces Explore (7 Dec). One page, opened two ways (see "The wall"). On the website, since the evening of 7 Dec, in its own look, the first page of the site to take it (see "Look"). One row per question, its two end labels left and right of the chart (under its two ends on a phone). Every card is one block on its step: the prediction a solid block above the line, today a halftone block below it, the number of cards on each stack, all in one ink (no feeling colours on this page). An arrow on the line is the room's shift, its size beside the question ("Shift +1.4 →"); under the chart, how many cards move right, stay and move left. Pointing at a step, or tapping it, reads what that step stands for. The feeling is a fifth row once a card has one. The visitor's own card sits on every line as two dots (big halftone = today, small solid = prediction), also in ink: the card just added (`?mine=<id>`, it pulses for a few seconds) and the paper card opened on this phone on connect/ (only its id is read from the phone). A ● ○ line chooses the cards (All, Rotterdam, Amsterdam, Online), shown once there is more than one place. The detail line names the places and counts the cards, the online answers kept out of the publication (`withheld`) and the conversations reported. Then the cards themselves, each drawn as on the paper card (five small dots per question, a big halftone disc for today and a small solid one for the prediction; rings and a dotted line where its holder moved dots after a conversation) and opening its read (`cards/rotterdam.json` for the 8 Rotterdam class pilot cards of 2 Dec 2026, `cards/thingscon.json`, the feed), the reader's doubts, the text the booth makes of it, and a comment box (`POST /talk/comment`, held for review). No photos and no sticker colours (7 Dec). |
 | Connect | `/connect/index.html`, `js/connect.js`, `talk/config.js` | talking.systems/connect/, the card's QR code and the project page's **Connect your card**; `/talk/` and `/prediction/talk/` forward to it (301 on Netlify, small forwarding pages elsewhere). Intro with **Scan my card** (experimental, see the journey above; `?mockscan=ok|unsure|fail` stands in for the reader in tests) and **Can't scan? Tap your dots instead**. The tap path: "Copy the dots on your card" (per question a big-sticker and a small-sticker line of five dots, then the feeling, optional), **Find my card** (`POST /talk/find`, says how many cards have such dots), then "What colour is each big sticker?" (six swatches per question; the small stickers too when asked), **Open my card** (`POST /talk/unlock`). Wrong colours say how many tries are left; a locked card says for how long. Open: the card drawn as on the wall, the wish, the approved comments (`GET /talk/mine`), "Did this card start a conversation?" (who with, whether a conversation moved the dots that moved, one optional line; `POST /talk/reply` with the card token; Delete my last reply), See the wall, Forget this card on this phone. About 15 taps to open a card. Elsewhere than Netlify it is not connected and says so. Replaces the photo-based talk page (`js/talk.js`, removed 7 Dec). |
 | Survey | `survey.html`, `js/survey.js` | Made for touch. It opens on the framing line ("Where is technology taking the Netherlands?", the `frame` field of the content file, which may change per event) with one short sentence (four questions, a prediction and not a wish), then four questions on a five-step scale, each on two lines labelled "Today" and "Prediction"; the meaning of a chosen step shows under its line. Then the feeling, "How do you feel about it?", five stops from worried to hopeful with words on the two ends only, tapped like the questions (since 6 Dec it replaces the years question, 5 to 30 years; the wording matches the paper card). Then one closing question, "Is this where you want it to go?" (yes, partly, no), kept with the card. Then one last step: consent (required), one line of reasoning and a "tip" of data (how long they have lived in the country, how much they work with digital technology), both optional, then **Add my card**. The end screen shows the card drawn as on the wall, the text the booth makes of it, and where the answer went: sent to the site's function (`POST /talk/online`, with **Delete my card**: `DELETE /talk/online/<id>`, the id kept on the device only), or, while not connected, "nothing is sent, so this card does not count yet". A 429 (the server's flood guard) says "try again in a minute" with a Try again button. A consent "No" answer counts but is left out of `GET /talk/cards`; the wall adds the server's `withheld` count as "N more online answers counted but not shown". Once sent, **See it on the wall** opens `wall.html?mine=<id>`, where the card pulses among the Online ones. Tested 6 Dec against card-reader's `talk_server.py` on :4440 and 7 Dec against the Netlify function under `netlify dev` (send, consent no, the wall, delete). A copy stays in the browser either way. No receipt and no printing since 6 Dec. |
 | Scenarios | `scenarios.html`, `js/scenarios.js` | The five ready-made predictions from the content file, chosen with a row of chips at the top: two scenarios from the zine, and the two edges and the middle of the scale. Each is drawn as a card and can be opened as an example card with its text. |
@@ -136,13 +137,19 @@ https://talking.systems, `?talk=0` for none, none with `?demo`). From the feed: 
 rings on moved cards, the online answers as their own place, and the booth's cards when the card reader on
 this MacBook is not running (the reader's own cards come first). Anywhere else (talking.systems) it opens as the **website's wall**;
 `?site` forces that locally. The inline script in `wall.html`'s head decides, and loads `css/wall.css`
-+ `js/wall.js` or `css/site.css` + `js/wallsite.js`.
++ `js/wall.js` or `css/site-next.css` + `js/wallsite.js`.
 
-Both draw with **`js/piles.js`**, the one drawing of the cards: the line and its points, the piles
+The projector draws with **`js/piles.js`**: the line and its points, the piles
 (each sticker at the free place nearest its point along a spiral seeded by the card's id, so a card
 keeps its place as others arrive), the room's shift arrow, the feeling row, and the rings and dotted
 lines after a conversation. `js/wall.js` sets its sizes for the projector (viewBox units, poster or
-columns), `js/rows.js` for a web page (CSS pixels, redrawn when the width changes).
+columns). `js/rows.js` lays the same drawing out for a web page (CSS pixels, redrawn when the width
+changes): the project page, the survey's end, scenarios and connect/ still use it.
+
+The website's wall has its own drawing since 7 Dec, **`js/hist.js`**: one block per card stacked on
+each of the five steps, and a single card as dots on its lines (the card tiles and the opened card).
+It draws at the page's own size in CSS pixels and redraws when the width changes. It knows no colour:
+every mark is ink.
 
 ## From the booth to the site
 
@@ -176,6 +183,12 @@ colour only for the feeling. Today is a big dot (halftone in ink), the predictio
 a card's dots take its feeling's colour, worried (orange) through undecided (stone) to hopeful (blue),
 `piles.js` `FEELCOL`, the same on the wall and the site; a card with no feeling stays in ink.
 
+The website's wall page (`wall.html`) is the first page in the new look (7 Dec; `css/tokens.css` and
+`css/site-next.css`): Geist for text and Geist Mono for labels and numbers (two variable files in
+`fonts/`, served from the site, SIL OFL 1.1, see `fonts/README.md`), a spacing scale and a grid, one
+ink on a dark ground (light with the same switch) and no colour at all. Every other page keeps
+`css/site.css` for now, so the wall page and the rest of the site do not look alike yet.
+
 Quiet keyboard helpers on the Survey page: Enter = the main action, Esc = back, 1 to 5 = choose a step.
 
 ## Another country
@@ -193,9 +206,12 @@ still name the country by hand: the two page descriptions in the `<head>` of `in
 - `js/compose.js` assembles the scenario text from the chosen steps by a fixed rule, and generates
   a card's name from the price of its biggest move. Nothing is generated while a visitor answers,
   and there is no network call.
-- `js/piles.js` is the one drawing of the cards, shared by the projector (`js/wall.js`) and the site
-  (`js/rows.js`: the wall page and the project page with many cards; the card view, the survey's end,
-  the card page and scenarios with one).
+- `js/piles.js` is the drawing of the cards as piles of dots, shared by the projector (`js/wall.js`)
+  and the site (`js/rows.js`: the project page with many cards; the survey's end, the card page and
+  scenarios with one).
+- `js/hist.js` is the wall page's drawing since 7 Dec: one block per card on the five steps, and one
+  card as dots on its lines. `css/tokens.css` (type, colours, spacing) and `css/site-next.css` are
+  its look, `fonts/` its two typefaces.
 - `js/cards.js` loads every card the site knows, by place: Rotterdam, Amsterdam (the booth), Online.
 - `js/scale.js` is the five-dot control for the questions and the feeling.
 - `js/store.js` keeps answers in the browser (localStorage) and handles the JSON file.

@@ -1,0 +1,89 @@
+/* talking.systems · design tokens (7 Dec 2026)
+   One place for type, colour, spacing and lines. css/site-next.css reads these and names no colour,
+   font or size of its own.
+
+   Direction: type carries the page. One grotesque for reading, one mono in small capitals for
+   labels. One ink on one ground, hairlines, circles for the five steps. Every answer on a chart is
+   full ink. There is no hue here: sticker colours are private (the key to a card, see js/piles.js)
+   and nothing on the wall is drawn in them.
+
+   Theme: dark is the default, as on the rest of the site and on the projected wall. "light" is the
+   same set turned to paper, for daylight and for sitting beside the printed card.
+   Typeface: Geist with Geist Mono (Maks, 7 Dec 2026), served from fonts/. See fonts/README.md.
+
+   In use on the website's wall only so far (wall.html, website view). Every other page still reads
+   css/site.css; the projector reads css/wall.css. */
+
+/* ---- typefaces: self-hosted, no request leaves the site ------------------------------------ */
+@font-face { font-family: "Geist"; src: url("../fonts/geist-latin-wght.woff2") format("woff2"); font-weight: 300 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("../fonts/geist-mono-latin-wght.woff2") format("woff2"); font-weight: 400 600; font-style: normal; font-display: swap; }
+
+:root {
+  /* ---- type ---------------------------------------------------------------------------------- */
+  --fallback-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --fallback-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: "Geist", var(--fallback-sans);
+  --font-mono: "Geist Mono", var(--fallback-mono);
+  --w-text: 400;            /* reading */
+  --w-strong: 500;          /* the one heavier weight: names, the chosen thing */
+  --w-display: 400;         /* large type stays light, as on Open */
+  --track-display: -0.03em;
+  --track-title: -0.018em;
+  --track-caps: 0.05em;     /* mono small capitals */
+
+  /* six sizes */
+  --t-label: 11px;                              /* mono capitals: kickers, poles on a chart, counts */
+  --t-small: 13px;                              /* notes, keys, captions */
+  --t-body: 16px;                               /* reading */
+  --t-lead: 20px;                               /* lead paragraph, a question in a list */
+  --t-title: clamp(24px, 2.3vw, 32px);          /* section titles, the statement of a wall row */
+  --t-display: clamp(36px, 5.2vw, 68px);        /* the page's one line */
+  --lh-display: 1.03;
+  --lh-title: 1.15;
+  --lh-body: 1.5;
+  --lh-label: 1.35;
+
+  /* ---- colour: dark (default) ------------------------------------------------------------------
+     contrast on --bg: ink 16.3, ink-2 7.8, ink-3 4.0 (text AA from ink-2 up; marks and control
+     edges need 3) */
+  --bg: #10100e;
+  --surface: #1a1917;       /* a raised sheet: the card dialog, a card's tile */
+  --ink: #f1ede4;           /* text, and every answer on a chart */
+  --ink-2: #aaa69c;         /* secondary text, labels */
+  --ink-3: #77736b;         /* edges of controls, quiet marks */
+  --line: #2e2d29;          /* hairlines */
+  --scrim: rgba(0, 0, 0, .66);
+  color-scheme: dark;
+
+  /* ---- space: steps of 4 ---------------------------------------------------------------------- */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
+
+  /* ---- grid ------------------------------------------------------------------------------------ */
+  --nav: 232px;                           /* the navigation column */
+  --page: clamp(20px, 5vw, 72px);         /* the working area's side margin */
+  --gutter: 24px;                         /* between columns */
+  --measure: 62ch;                        /* text */
+  --wide: 1120px;                         /* everything wide: charts, grids, tables */
+
+  /* ---- lines and shapes ------------------------------------------------------------------------ */
+  --hair: 1px solid var(--line);          /* between things */
+  --rule: 1px solid var(--ink);           /* under a page head, round the chosen thing */
+  --edge: 1px solid var(--ink-3);         /* the edge of a control */
+  --r-box: 0px;                           /* sheets and tiles: square */
+  --r-pill: 999px;                        /* buttons and steps: round */
+  --step: 44px;                           /* a step you can tap (survey) */
+  --tap: 44px;                            /* the smallest target */
+  --ease: cubic-bezier(.3, .7, .2, 1);
+}
+
+/* light: the same set turned to paper. contrast on --bg: ink 16.2, ink-2 6.2, ink-3 3.4 */
+:root[data-theme="light"] {
+  --bg: #f3f0e9;
+  --surface: #fbf9f4;
+  --ink: #141412;
+  --ink-2: #5b5851;
+  --ink-3: #85817a;
+  --line: #d9d5cb;
+  --scrim: rgba(20, 20, 18, .45);
+  color-scheme: light;
+}

@@ -7,10 +7,13 @@
 <meta name="description" content="Every Prediction Booth card on one wall: where people see the Netherlands today, and where they think technology is taking it.">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23111'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23f4f2ee'/%3E%3C/svg%3E">
-<!-- The wall: every card as dots. One page, two ways of opening it.
+<!-- The wall: every card. One page, two ways of opening it.
      The website (talking.systems/prediction/wall.html): the wall in the site's frame, then the cards
        themselves (each drawn from its dots; no photos, no sticker colours). Cards: Rotterdam (cards/rotterdam.json), the booth
        (cards/thingscon.json) and, once the talk server is connected, the online answers. js/wallsite.js.
+       Since 7 Dec in its own look, the first page of the site to take it: one block per card stacked
+       on the five steps (js/hist.js), Geist and Geist Mono (fonts/), css/tokens.css and
+       css/site-next.css. Every other page still reads css/site.css.
      The projector at the booth (one screen, no scrolling, live from the card reader): opened from
        the wall server on port 4430 (python3 -m http.server 4430 --bind 127.0.0.1, from the repo), or
        anywhere with ?booth or any projector option. js/wall.js. Its options:
@@ -27,7 +30,11 @@
   d.dataset.mode = booth ? "booth" : "site";
   if (booth) document.title = "Prediction Booth · Wall";
   try { if (!booth && localStorage.getItem("prediction-booth-theme") === "light") d.dataset.theme = "light"; } catch (e) {}
-  document.write('<link rel="stylesheet" href="css/' + (booth ? "wall" : "site") + '.css">');
+  // the website's wall: its two typefaces asked for at once, then its stylesheet
+  if (!booth) ["geist-latin-wght", "geist-mono-latin-wght"].forEach(function (f) {
+    document.write('<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/' + f + '.woff2">');
+  });
+  document.write('<link rel="stylesheet" href="css/' + (booth ? "wall" : "site-next") + '.css">');
 })();
 </script>
 </head>
@@ -95,15 +102,19 @@
 </aside>
 
 <main class="main">
-  <section class="sec stack stack--l" id="explore" aria-labelledby="wall-h">
-    <div class="stack stack--s" id="data">
+  <section class="stack" id="explore" aria-labelledby="wall-h">
+    <div class="head" id="data">
       <div class="kicker">The wall</div>
-      <h1 class="big" id="wall-h" data-line>Where is technology taking the Netherlands?</h1>
-      <p class="detail" id="detail" aria-live="polite"></p>
+      <h1 class="display" id="wall-h" data-line>Where is technology taking the Netherlands?</h1>
+      <div class="headrow">
+        <p class="detail" id="detail" aria-live="polite"></p>
+        <nav class="places" id="places" aria-label="Which cards" hidden></nav>
+      </div>
     </div>
-    <nav class="places" id="places" aria-label="Which cards" hidden></nav>
-    <div id="field"></div>
-    <div id="key"></div>
+    <div>
+      <div id="key"></div>
+      <div id="field"></div>
+    </div>
     <p class="muted read">The same wall as the one projected at the booth: every card that was scanned there, and every card added on this site. <a href="survey.html">Add yours</a>.</p>
   </section>
 

@@ -1,21 +1,28 @@
-// The wall on the website (wall.html opened on talking.systems): the projected wall's drawing
-// (js/piles.js through js/rows.js) in the site's frame, chosen by place (● ○, as the wall's ⋯ menu),
-// then the cards themselves as the source: each card a small drawing of its dots (no photos and no
-// sticker colours since 7 Dec: the colours are each card's key on connect/). Open a card to read it
-// and to leave a comment for whoever filled it in; Maks approves each comment (review.html) before
-// it reaches them. Replaces the old Explore part of the booth's page (7 Dec).
+// The wall on the website (wall.html opened on talking.systems): the same cards as on the projected
+// wall, drawn for a page (js/hist.js, since 7 Dec: one block per card stacked on each of the five
+// steps, the prediction above the line and today below it, in one ink), in the site's frame, chosen
+// by place (● ○, as the wall's ⋯ menu), then the cards themselves as the source: each card a small
+// drawing of its dots, as on the paper card (no photos and no sticker colours since 7 Dec: the
+// colours are each card's key on connect/). Open a card to read it and to leave a comment for
+// whoever filled it in; Maks approves each comment (review.html) before it reaches them. Replaces
+// the old Explore part of the booth's page (7 Dec).
 import { compose, titleOf } from "./compose.js";
 import { el } from "./dots.js";
-import { rows, key } from "./rows.js";
-import { feelOf } from "./piles.js";
+import { distribution, cardRows, keyline, ownCards } from "./hist.js";
 import { PLACES, talk, loadCards, detail } from "./cards.js";
 import { API } from "../talk/config.js";
 
 const $ = id => document.getElementById(id);
 const pad3 = n => String(n).padStart(3, "0");
 const P0 = new URLSearchParams(location.search);
-// ?mine=<id>: the card just added on this device (from the end of the survey) pulses
+// ?mine=<id>: the card just added on this device (from the end of the survey). Its two dots sit on
+// every line, and pulse for a few seconds.
 const mine = new Set(P0.get("mine") ? [P0.get("mine")] : []);
+// The visitor's own cards on this phone: that one, and the paper card opened here on connect/
+// (js/connect.js keeps {token, card, now} on the phone; only the card's id is read). Drawn in ink
+// like every card: the page knows no sticker colours.
+const yours = new Set(mine);
+try { const id = JSON.parse(localStorage.getItem("talking-systems-card") || "null")?.card?.id; if (id) yours.add(id); } catch (e) {}
 // (?show and the wall's other options open the projector instead: see wall.html)
 let place = mine.size ? "online" : null;
 
@@ -40,11 +47,11 @@ function show() {
     $("detail").textContent += " · " + talk.withheld + " more online " + (talk.withheld === 1 ? "answer" : "answers") + " counted but not shown, as their visitors chose";
   if (talk.conversations) $("detail").textContent += " · " + talk.conversations + (talk.conversations === 1 ? " conversation" : " conversations") + " reported";
 
-  const feelNote = P.cards.some(c => c.feel) ? "" : "not asked on these cards: they asked the years";
+  // the feeling row shows once a card has a feeling (the pilot cards asked the years instead)
+  $("key").replaceChildren(keyline({ mine: ownCards(P.cards, yours).length > 0 }));
   $("field").replaceChildren(P.cards.length
-    ? rows(P.cards, { feelNote, moved: talk.moved, nowOf: talk.nowOf, fresh: mine })
+    ? distribution(P.cards, { mine: yours, fresh: mine })
     : el("p", "muted", "No cards yet."));
-  $("key").replaceChildren(key({ online: P.cards.some(c => !feelOf(c)), moved: P.cards.some(c => talk.moved.has(c.id)) }));
   grid(P);
   words(P);
 }
@@ -71,13 +78,16 @@ function grid(P) {
   P.cards.forEach(c => {
     const b = el("button", "cardtile");
     b.type = "button";
-    b.append(rows([c], { one: true, labels: false, height: 36, big: 8, small: 5, feel: !!c.feel }));
-    b.append(el("span", "cardtile__label", label(c) + said(c)));
-    b.setAttribute("aria-label", "Open card: " + label(c) + said(c));
+    const own = yours.has(c.id) ? " · yours" : "";
+    b.append(cardRows(c, { small: true, ...after(c) }));
+    b.append(el("span", "cardtile__label", label(c) + own + said(c)));
+    b.setAttribute("aria-label", "Open card: " + label(c) + own + said(c));
     b.addEventListener("click", () => open(c));
     box.append(b);
   });
 }
+// after a conversation: rings on the card's dots, and where they are now (connect/, /talk/summary)
+const after = c => (talk.moved.has(c.id) ? { moved: true, now: talk.nowOf.get(c.id) } : {});
 const label = c => (c.source === "rotterdam" ? "Rotterdam " + c.no
   : c.source === "online" ? "Online " + pad3(c.no || 0)
   : "Amsterdam " + pad3(c.no || 0));
@@ -95,7 +105,7 @@ function open(c) {
   const h = el("h2", "big big--s", titleOf(c));
   h.id = "card-title";
   const when = c.source === "rotterdam" ? " · 2 Dec 2026" : c.source === "booth" ? " · ThingsCon, 11 Dec 2026" : "";
-  t.append(el("div", "kicker", label(c) + when), h);
+  t.append(el("div", "kicker", label(c) + (yours.has(c.id) ? " · yours" : "") + when), h);
   head.append(t, close);
 
   const body = el("div", "cardview cardview--nophoto");
@@ -107,7 +117,7 @@ function open(c) {
   }
   if (c.because) notes.append(el("p", "", "“" + c.because + "”"));
   if (talk.moved.has(c.id)) notes.append(el("p", "muted", "After a conversation, its visitor moved some dots: the rings show where they were, the dotted lines where they are now."));
-  read.append(notes, rows([c], { one: true, feel: !!c.feel, moved: talk.moved, nowOf: talk.nowOf }));
+  read.append(notes, cardRows(c, after(c)));
   const text = compose(c);
   const words = el("div", "stack stack--s text");
   words.append(el("div", "kicker", "What the booth makes of it"), el("p", "", text.today), el("p", "", text.prediction),

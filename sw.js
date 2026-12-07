@@ -1,11 +1,13 @@
 // Offline cache for the whole site (talking.systems and the booth under prediction/), since 7 Dec 2026.
 // Network first, so a new version shows at once when online; the cached copy answers when the
 // network is off or slow. Registered by prediction/js/chrome.js from every page.
-const CACHE = "talking-systems-v38";
+const CACHE = "talking-systems-v39";
 const B = "prediction/";
 const ASSETS = [
   "./", "index.html", "connect/",
   ...["survey.html", "wall.html", "scenarios.html", "about.html", "talk/config.js", "css/site.css", "css/wall.css",
+    // the website's wall in its new look (7 Dec): its stylesheet, its tokens, its drawing, its two typefaces
+    "css/site-next.css", "css/tokens.css", "js/hist.js", "fonts/geist-latin-wght.woff2", "fonts/geist-mono-latin-wght.woff2",
     "js/content.js", "js/compose.js", "js/dots.js", "js/piles.js", "js/rows.js", "js/cards.js", "js/scale.js", "js/store.js",
     "js/chrome.js", "js/survey.js", "js/wallsite.js", "js/wall.js", "js/scenarios.js", "js/connect.js",
     "cards/rotterdam.json", "cards/thingscon.json"
