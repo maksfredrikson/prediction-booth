@@ -9,26 +9,22 @@ when the live feed does not answer, and the feed wins for the same card.
     python3 tools/export-booth.py                      # from ~/PredictionBooth/data/scans.jsonl
     python3 tools/export-booth.py --data <folder>      # another data folder of the card reader
     python3 tools/export-booth.py --url http://127.0.0.1:4420/scans.json   # from the running reader
-    python3 tools/export-booth.py --photos             # also the card photos (see below)
 
 Writes prediction/cards/thingscon.json in the card reader's own feed format ({updated, count, cards[]},
 the same as http://127.0.0.1:4420/scans.json that the projected wall reads), keeping only what the
-wall shows: the dots, the feeling, the wish, the sticker colours and when the card was scanned.
-Left out: hand-fix notes, the reader's notes, the card's signature and image paths. Nothing personal
-is on a card or in a scan record (no names, no free text).
-
---photos also copies each card's flattened photo (img/<id>.jpg, as the reader saved it), 480 px wide,
-to prediction/cards/thingscon/, so the booth cards show as photos like the Rotterdam ones. Only with
-the visitors' agreement to publish a photo of their card: that is Maks's call, not this script's.
+wall shows: the dots, the feeling, the wish and when the card was scanned.
+Left out: the sticker colours (since 7 Dec they are each card's private key on talking.systems/connect:
+"We show where your stickers went, never which colours you picked"), the card photos, hand-fix notes,
+the reader's notes, the card's signature and image paths. Nothing personal is on a card or in a scan
+record (no names, no free text).
 
 Then look at the site locally (README), and commit and push as usual. Standard library only.
 """
-import argparse, json, os, shutil, subprocess, sys, urllib.request
+import argparse, json, os, sys, urllib.request
 from datetime import datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "prediction", "cards", "thingscon.json")
-PHOTOS = os.path.join(ROOT, "prediction", "cards", "thingscon")
 
 
 def from_log(folder):
@@ -63,7 +59,6 @@ def clean(r):
         q = str(c).split(".")[0]
         if q.startswith("Q") and q not in unsure:
             unsure.append(q)
-    col = r.get("colours") or {}
     feel = r.get("feel")
     return {
         "id": r["id"], "no": r.get("no"), "source": "booth", "at": r.get("at"), "updated": r.get("updated"),
@@ -71,28 +66,14 @@ def clean(r):
         "today": r["today"], "prediction": r["prediction"],
         "feel": feel if isinstance(feel, int) and 1 <= feel <= 5 else None,
         "wish": r.get("wish") if r.get("wish") in ("yes", "partly", "no") else None,
-        "colours": {"today": col.get("today"), "prediction": col.get("prediction"), "feel": col.get("feel")},
         "unsure": unsure,
     }
-
-
-def photo(folder, card_id):
-    src = os.path.join(folder, "img", card_id + ".jpg")
-    if not os.path.exists(src):
-        return None
-    os.makedirs(PHOTOS, exist_ok=True)
-    dst = os.path.join(PHOTOS, card_id + ".jpg")
-    shutil.copyfile(src, dst)
-    if shutil.which("sips"):   # macOS: make it 480 px wide, as the Rotterdam photos
-        subprocess.run(["sips", "--resampleWidth", "480", "-s", "formatOptions", "70", dst], capture_output=True)
-    return "cards/thingscon/" + card_id + ".jpg"
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", default=os.path.expanduser("~/PredictionBooth/data"), help="the card reader's data folder")
     ap.add_argument("--url", help="read the running reader's feed instead, e.g. http://127.0.0.1:4420/scans.json")
-    ap.add_argument("--photos", action="store_true", help="also publish the card photos (needs the visitors' agreement)")
     ap.add_argument("--out", default=OUT, help="where to write (default: the site's prediction/cards/thingscon.json)")
     a = ap.parse_args()
 
@@ -102,12 +83,7 @@ def main():
         if not (ok_steps(r.get("today")) and ok_steps(r.get("prediction"))):
             skipped += 1
             continue
-        c = clean(r)
-        if a.photos and not a.url:
-            p = photo(a.data, r["id"])
-            if p:
-                c["photo"] = p
-        cards.append(c)
+        cards.append(clean(r))
 
     try:
         with open(OUT) as f:
@@ -119,8 +95,7 @@ def main():
            "count": len(cards), "cards": cards}
     with open(a.out, "w") as f:
         f.write(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
-    print(f"{len(cards)} cards written to {os.path.relpath(a.out, ROOT)}" + (f" ({skipped} without four answers left out)" if skipped else "")
-          + (", with photos" if a.photos and not a.url else ""))
+    print(f"{len(cards)} cards written to {os.path.relpath(a.out, ROOT)}" + (f" ({skipped} without four answers left out)" if skipped else ""))
 
 
 if __name__ == "__main__":

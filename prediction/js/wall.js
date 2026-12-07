@@ -9,7 +9,7 @@
 // screen and keeps it live. On talking.systems the same page opens as the website's wall
 // (wallsite.js); wall.html decides which.
 import { BOOTH as B } from "./content.js";
-import { S, STICKER, tint as tintOf, FEEL, feelOf, halftone, pile, pileR, question, feeling } from "./piles.js";
+import { S, tint as tintOf, FEEL, feelOf, halftone, pile, pileR, question, feeling } from "./piles.js";
 import { API } from "../talk/config.js";
 
 const P = new URLSearchParams(location.search);
@@ -44,7 +44,8 @@ const DATE = P.get("date") || "11 Dec 2026";
 if (P.get("theme") === "light") document.documentElement.dataset.theme = "light";
 
 const $ = id => document.getElementById(id);
-// Each dot in its sticker's colour (piles.js STICKER); ?colours=0 draws every dot in ink.
+// Each dot in its card's feeling colour, worried to hopeful (piles.js FEELCOL), never in its sticker's
+// own colour: those are private since 7 Dec, the key to the card. ?colours=0 draws every dot in ink.
 const COLOURED = P.get("colours") !== "0";
 const tint = (c, kind, qi) => (COLOURED ? tintOf(c, kind, qi) : null);
 const dotClass = (base, colour, isNew) => (colour ? "sticker" : base) + (isNew ? " is-new" : "");
@@ -292,7 +293,7 @@ function render(data, mode) {
 // Amsterdam) = the card reader, live; All = both together; Last = only the newest card.
 // The line at the bottom switches between them (click, or keys 1-4); ?show=rotterdam|here|all|last.
 let liveOnce = false, liveData = null, lostSince = null, pilotData = null, knownLive = null;
-let online = [];   // answers given on the website, from <talk>/talk/cards: ink dots, no stickers
+let online = [];   // answers given on the website, from <talk>/talk/cards
 let feedBooth = [];   // the booth's cards as the website has them (the booth pushes each saved card)
 const HERE = (PLACE.split(",").pop() || PLACE).trim();
 // the ⋯ menu (Maks, 6 Dec): NL = every card so far, Rotterdam and the booth's place together, is the default

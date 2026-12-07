@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23111'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23f4f2ee'/%3E%3C/svg%3E">
 <!-- The wall: every card as dots. One page, two ways of opening it.
      The website (talking.systems/prediction/wall.html): the wall in the site's frame, then the cards
-       themselves (the photos as the source). Cards: Rotterdam (cards/rotterdam.json), the booth
+       themselves (each drawn from its dots; no photos, no sticker colours). Cards: Rotterdam (cards/rotterdam.json), the booth
        (cards/thingscon.json) and, once the talk server is connected, the online answers. js/wallsite.js.
      The projector at the booth (one screen, no scrolling, live from the card reader): opened from
        the wall server on port 4430 (python3 -m http.server 4430 --bind 127.0.0.1, from the repo), or
@@ -74,7 +74,7 @@
   <section class="key" aria-label="How to read">
     <div class="key__row"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" class="today"/></svg><span>today · big sticker, below the line</span></div>
     <div class="key__row"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="10" class="pred"/></svg><span>where it is going · small sticker, above the line</span></div>
-    <div class="key__row" id="keyColours"><span class="key__colours" aria-hidden="true"><i style="background:#e8483b"></i><i style="background:#f4c22f"></i><i style="background:#3cae5c"></i><i style="background:#3b80db"></i></span><span>each dot in its sticker's colour</span></div>
+    <div class="key__row" id="keyColours"><span class="key__colours" aria-hidden="true"><i style="background:#e4572e"></i><i style="background:#f0a35e"></i><i style="background:#bdb5a6"></i><i style="background:#7fa8e0"></i><i style="background:#3b7ddb"></i></span><span>colour · how they feel about it, worried to hopeful</span></div>
     <div class="key__row"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 20 H30" class="arrow"/><path d="M26 11 L36 20 L26 29 Z" class="arrowhead"/></svg><span>the room's shift</span></div>
     <div class="status muted" id="status">Starting…</div>
   </section>
@@ -87,7 +87,7 @@
   <nav aria-label="Sections">
     <a href="survey.html">Survey</a>
     <a href="wall.html" aria-current="page">Wall</a>
-    <a href="talk/">Feedback</a>
+    <a href="../connect/">Connect</a>
     <a href="scenarios.html">Scenarios</a>
     <a href="about.html">About</a>
   </nav>

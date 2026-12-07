@@ -359,7 +359,7 @@ function showResult(card, meta) {
   why.append(link("about.html#how", "The three rules"), ".");
   info.append(why);
 
-  mount(stack("stack--l wide", top, rows([card], { one: true, feel: !!card.feel }), key({ colours: false, shift: false }), stack("stack--s", words, info)));
+  mount(stack("stack--l wide", top, rows([card], { one: true, feel: !!card.feel }), key({ colours: !!card.feel, shift: false }), stack("stack--s", words, info)));
 }
 
 function usePreset(k) {

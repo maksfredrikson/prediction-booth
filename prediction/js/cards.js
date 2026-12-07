@@ -1,5 +1,6 @@
 // Every card the website knows, by place. Used by the wall page (wallsite.js) and the project page.
-//   Rotterdam: the class pilot's paper cards (2 Dec 2026), photographed: cards/rotterdam.json.
+//   Rotterdam: the class pilot's paper cards (2 Dec 2026), as the card reader read them: cards/rotterdam.json.
+//              No photos and no sticker colours on the site since 7 Dec: the colours are each card's key.
 //   Amsterdam: the cards scanned at the ThingsCon booth (11 Dec 2026): cards/thingscon.json, written
 //              after the event from the booth's scans by tools/export-booth.py (README, "From the
 //              booth to the site"). The same format as the card reader's live feed (scans.json).
@@ -21,7 +22,6 @@ export const talk = { withheld: 0, moved: new Set(), nowOf: new Map(), conversat
 
 const json = async (url, opt) => { const r = await fetch(url, opt); if (!r.ok) throw new Error(r.status); return r.json(); };
 const okCard = c => c && Array.isArray(c.today) && Array.isArray(c.prediction) && !c.deleted;
-const photo = c => (c.photo ? { ...c, photo: new URL(c.photo, HOME).href } : c);
 
 // bust: a card just added on this device (?mine=) asks past the 10 s the CDN keeps the feed
 export async function loadCards(bust) {
@@ -29,8 +29,8 @@ export async function loadCards(bust) {
     json(new URL("cards/rotterdam.json", HOME)),
     json(new URL("cards/thingscon.json", HOME))
   ]);
-  PLACES[1].cards = rot.status === "fulfilled" ? rot.value.cards.filter(okCard).map(photo) : [];
-  PLACES[2].cards = booth.status === "fulfilled" ? (booth.value.cards || []).filter(okCard).map(c => photo({ ...c, source: "booth" })) : [];
+  PLACES[1].cards = rot.status === "fulfilled" ? rot.value.cards.filter(okCard) : [];
+  PLACES[2].cards = booth.status === "fulfilled" ? (booth.value.cards || []).filter(okCard).map(c => ({ ...c, source: "booth" })) : [];
   if (API) {
     const opt = { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" };
     try {
@@ -42,6 +42,8 @@ export async function loadCards(bust) {
       PLACES[2].cards = [...PLACES[2].cards.filter(c => !ids.has(c.id)), ...live.filter(c => c.source === "booth")];
       PLACES[3].cards = live.filter(c => c.source === "online");
       talk.withheld = Number.isInteger(d.withheld) ? d.withheld : 0;
+      // approved comments on the pilot cards (the others carry their count themselves)
+      for (const c of PLACES[1].cards) c.comments = Number(d.comments?.[c.id]) || 0;
     } catch (e) { /* the server is down: the files still show */ }
     try {
       // conversations reported afterwards: which cards moved, and where their dots are now

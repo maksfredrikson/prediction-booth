@@ -1,8 +1,10 @@
 // The one drawing of the cards, shared by the projected wall (js/wall.js) and the website
 // (js/rows.js: the wall page, the project page, the card view, the end of the survey, the talk page).
 // One line per question with its five points. Each card adds a big sticker below the line (today)
-// and a small one above it (where it is going), in its sticker's colour when the card was scanned,
-// in ink when it was answered on screen. Dots pile round their point like stickers on a poster:
+// and a small one above it (where it is going), coloured by how the card feels about it (worried to
+// hopeful), in ink when it gave no feeling. Never in the sticker's own colour: since 7 Dec the colours
+// are private, the key to the card (Maks: "We show where your stickers went, never which colours you
+// picked. The colours are your key."). Dots pile round their point like stickers on a poster:
 // each takes the free place nearest the point along a jittered spiral seeded by the card's id, so a
 // card keeps its place as others arrive. A thick arrow behind the dots runs from the room's average
 // today to its average prediction. After a conversation (the talk page), a card's moved dots get a
@@ -17,17 +19,14 @@ export const S = (tag, attrs = {}, parent) => {
   return e;
 };
 
-// Sticker colours as the card reader names them (reader.py COLOURS; "pale" arrives as "white").
-// Colour carries no meaning on the card; it only shows whose sticker is whose.
-export const STICKER = { red: "#e8483b", yellow: "#f4c22f", green: "#3cae5c", blue: "#3b80db", pink: "#f07db3", white: "#f3efe6" };
-export const tint = (c, kind, qi) => {
-  const v = qi === undefined ? c.colours?.[kind] : c.colours?.[kind]?.[qi];
-  return STICKER[String(v || "").replace("inside ", "")] || null;
-};
-
 const ok = (v, n) => Number.isInteger(v) && v >= 1 && v <= n;
 export const FEEL = B.feel || { q: "How do you feel about it?", stops: 5, l: "worried", r: "hopeful" };
 export const feelOf = c => { const v = Number(c.feel ?? c.feeling); return ok(v, FEEL.stops) ? v : null; };
+
+// The dot colour is the card's feeling, from worried (1, orange) through undecided (3, stone) to
+// hopeful (5, blue): a diverging scale that also reads for red-green colour blindness.
+export const FEELCOL = ["#e4572e", "#f0a35e", "#bdb5a6", "#7fa8e0", "#3b7ddb"];
+export const tint = c => FEELCOL[(feelOf(c) || 0) - 1] || null;
 
 // the halftone fill for "today" in ink, defined once per page
 export function halftone(cell = 6) {

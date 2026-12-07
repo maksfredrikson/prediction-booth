@@ -15,15 +15,26 @@
 # still in it (survey.html, talk/index.html, ...). On Netlify these rules answer first (force), with
 # a real 301. The query string goes along by itself; a #hash stays in the browser across a redirect.
 
-# The printed address on every card from 8 Dec: talking.systems/talk/ -> the talk page
+# The card page is talking.systems/connect/ (7 Dec; the QR code on the card). The earlier talk page
+# addresses, printed on some cards, forward to it.
 [[redirects]]
   from = "/talk/"
-  to = "/prediction/talk/"
+  to = "/connect/"
   status = 301
   force = true
 [[redirects]]
   from = "/talk/index.html"
-  to = "/prediction/talk/"
+  to = "/connect/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/prediction/talk/"
+  to = "/connect/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/prediction/talk/index.html"
+  to = "/connect/"
   status = 301
   force = true
 

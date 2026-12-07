@@ -278,7 +278,7 @@ svg .arrow { stroke: var(--ink); fill: none; stroke-linecap: round; }
 svg .arrowhead { fill: var(--ink); }
 svg .none { fill: var(--muted); font-family: var(--font); font-size: 13px; text-anchor: middle; }
 
-/* the key, as on the wall: two dots, the sticker colours, the shift */
+/* the key, as on the wall: two dots, the feeling colours, the shift */
 .dotkey { display: flex; flex-wrap: wrap; gap: 10px 32px; font-size: 13px; color: var(--muted); }
 .dotkey__item { display: inline-flex; align-items: center; gap: 10px; }
 .dotkey svg { width: 20px; height: 20px; flex: none; }
@@ -295,7 +295,7 @@ svg .none { fill: var(--muted); font-family: var(--font); font-size: 13px; text-
 .places button[aria-pressed="true"]::before { width: 13px; height: 13px; background: var(--ink); border-color: var(--ink); }
 .detail { color: var(--muted); }
 
-/* the cards themselves: photos of the paper cards, or a card drawn from its dots */
+/* the cards themselves, each drawn from its dots */
 /* what people wrote, once approved (wallsite.js words) */
 .words { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; max-width: 64ch; }
 .words li { border-top: 1px solid var(--line); padding-top: 12px; }
@@ -335,3 +335,11 @@ svg .nowline { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 4; str
 /* a card just added on this device pulses for a while on the wall */
 svg .is-new { animation: pulse 1.25s ease-in-out 8; transform-box: fill-box; transform-origin: center; }
 @keyframes pulse { 50% { transform: scale(1.35); } }
+
+/* ---- the card page (connect/): the colours of the stickers, as the key ---------------------- */
+.colourrow { padding-top: 14px; border-top: 1px solid var(--line); }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.swatch { width: 44px; height: 44px; border-radius: 50%; background: var(--c); border: 1px solid var(--line); cursor: pointer; padding: 0; position: relative; }
+.swatch:hover { transform: scale(1.06); }
+.swatch[aria-checked="true"] { outline: 3px solid var(--ink); outline-offset: 4px; }
+.swatch:focus-visible { outline: 3px dashed var(--ink); outline-offset: 4px; }

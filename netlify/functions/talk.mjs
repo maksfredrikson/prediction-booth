@@ -7,25 +7,32 @@
 //   DELETE /talk/online/:id       "Delete my card"                           -> 204 | 404
 //   POST   /talk/reply            the taps after a conversation (talk page)  -> {id, card_id, moved}
 //   DELETE /talk/reply/:id        "Delete my reply"                          -> 204 | 404
-//   POST   /talk/look             a photo of the card: not read here (no OpenCV on Netlify) -> {found:false, reason:"no-reader"}
-//   GET    /talk/cards            every card for the site and the projector: dots, feeling, wish, colours
+//   POST   /talk/find             {today, prediction, feel}: how many booth cards have (about) these dots -> {count}
+//   POST   /talk/unlock           the dots plus the colours of the four big stickers (and, for a card whose big
+//                                 stickers are all one colour, the small ones): the card's key -> {token, card}
+//   GET    /talk/mine             the holder's own card and the approved comments on it (X-Card-Token)
+//   POST   /talk/comment          {card, text}: a comment on any card, held until Maks approves it
+//   GET    /talk/cards            every card for the site and the projector: dots, feeling, wish (never colours)
 //   POST   /talk/cards            the booth's push, one saved card per call (Authorization: Bearer BOOTH_KEY; 401 without it)
 //   GET    /talk/summary          conversations, moved cards, approved words
 //   GET    /talk/health           counts
 //   GET    /talk/export           everything, free text included, for Maks's analysis (key)
 //   GET    /talk/review           the free text, approved or not (key)
-//   POST   /talk/review           {kind:"because"|"about", id, ok:true|false|null} (key)
+//   POST   /talk/review           {kind:"because"|"about"|"comment", id, ok:true|false|null} (key)
 //
-// Free text (the survey's "because" line, the talk page's "about" line) is never public until Maks
-// approves it on prediction/review.html. Dots, feelings and yes/partly/no are public at once.
+// Free text (the survey's "because" line, the "what did you talk about" line, comments) is never
+// public until Maks approves it on prediction/review.html. Dots, feelings and yes/partly/no are public
+// at once. Sticker colours are never public (Maks, 7 Dec): "We show where your stickers went, never which
+// colours you picked. The colours are your key." The booth sends them; they stay in Blobs and only
+// unlock a card.
 // No IP addresses or names are stored; nothing here logs a request.
 import { getStore } from "@netlify/blobs";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 export const config = {
   // explicit paths only: /talk/ itself is the printed address of the talk page and must stay a page
-  path: ["/talk/online", "/talk/online/:id", "/talk/reply", "/talk/reply/:id", "/talk/look",
-    "/talk/cards", "/talk/summary", "/talk/health", "/talk/export", "/talk/review"],
+  path: ["/talk/online", "/talk/online/:id", "/talk/reply", "/talk/reply/:id", "/talk/find", "/talk/unlock",
+    "/talk/mine", "/talk/comment", "/talk/cards", "/talk/summary", "/talk/health", "/talk/export", "/talk/review"],
   preferStatic: true
 };
 
@@ -38,6 +45,13 @@ const LIVED = ["no", "lt1", "1to5", "gt5", "born"];
 const TECH = ["daily", "sometimes", "rarely"];
 const ONLINE_PER_MIN = 30;   // flood guard over all visitors together (no IPs kept)
 const ONLINE_MAX = 5000;     // hard cap on stored online answers
+const COMMENT_PER_MIN = 30;  // the same flood guard for comments
+const COMMENT_MAX = 10000;
+const UNLOCK_PER_MIN = 60;   // tries to unlock, over all visitors together
+const TRIES = 5;             // wrong colour tries per card before it locks
+const LOCK_MIN = 30;         // the first lock, in minutes; it doubles each time it locks again
+const NEAR = 2;              // how many of the 9 dots may differ from the booth's reading (moved, misread)
+const COLOURS = ["red", "yellow", "green", "blue", "pink", "white"];
 const BOOTH_KEEP = ["id", "no", "at", "updated", "layout", "today", "prediction", "feel", "years",
   "colours", "wish", "check", "signature", "deleted"];
 
@@ -156,8 +170,9 @@ async function reply(req) {
   const about = text(b.about ?? b.topic, 140);
 
   const s = store();
-  let cardId = b.match ?? b.card_id ?? null;
-  const card = typeof cardId === "string" && /^[\w-]{1,80}$/.test(cardId) ? await s.get(`booth/${cardId}`, { type: "json" }) : null;
+  // the card is linked only for its holder: the token from /talk/unlock (X-Card-Token)
+  let cardId = tokenCard(req);
+  const card = cardId ? await s.get(`booth/${cardId}`, { type: "json" }) : null;
   if (!card || card.deleted) cardId = null;
   const now_ = cleanDots(b.now);
   const moved = cardId && now_ ? movedBetween(card, now_) : [];
@@ -195,21 +210,26 @@ const approved = (r, k) => r.review?.[k] === "ok";
 
 async function cards() {
   const s = store();
-  const [booth, every] = await Promise.all([all(s, "booth/"), all(s, "online/")]);
+  const [booth, every, comments] = await Promise.all([all(s, "booth/"), all(s, "online/"), all(s, "comment/")]);
   const online = every.filter(o => o.consent !== false);
+  const said = {};
+  for (const c of comments) if (approved(c, "comment")) said[c.card] = (said[c.card] || 0) + 1;
   const out = [
     ...booth.filter(c => !c.deleted).map(c => ({
       id: c.id, source: "booth", no: c.no ?? null, at: c.at ?? null, updated: c.updated ?? null, layout: c.layout || "feel",
-      today: c.today, prediction: c.prediction, feel: c.feel ?? null, wish: c.wish ?? null, colours: c.colours ?? null,
+      today: c.today, prediction: c.prediction, feel: c.feel ?? null, wish: c.wish ?? null,
       unsure: [...new Set((c.check || []).map(x => String(x).split(".")[0]).filter(q => /^Q\d$/.test(q)))]
     })),
     ...online.map(o => ({
       id: o.id, source: "online", no: o.no, at: o.at, layout: "feel", today: o.today, prediction: o.prediction,
-      feel: o.feel, wish: o.wish, colours: null, ...(approved(o, "because") && o.because ? { because: o.because } : {})
+      feel: o.feel, wish: o.wish, ...(approved(o, "because") && o.because ? { because: o.because } : {})
     }))
   ].filter(c => Array.isArray(c.today) && Array.isArray(c.prediction));
+  for (const c of out) if (said[c.id]) c.comments = said[c.id];
   out.sort((a, b) => when(a) - when(b) || a.source.localeCompare(b.source) || (a.no || 0) - (b.no || 0));
-  return json(200, { updated: now(), withheld: every.length - online.length, cards: out }, PUBLIC);
+  // approved comments on the Rotterdam pilot cards (they live in a file, not here)
+  const pilot = Object.fromEntries(Object.entries(said).filter(([id]) => /^rotterdam-\d+$/.test(id)));
+  return json(200, { updated: now(), withheld: every.length - online.length, cards: out, comments: pilot }, PUBLIC);
 }
 
 async function summary() {
@@ -246,16 +266,16 @@ async function summary() {
 async function health() {
   const s = store();
   const n = async p => (await s.list({ prefix: p })).blobs.length;
-  const [cardsN, replies, online] = await Promise.all([n("booth/"), n("reply/"), n("online/")]);
-  return json(200, { ok: true, cards: cardsN, replies, online, reader: false });
+  const [cardsN, replies, online, comments] = await Promise.all([n("booth/"), n("reply/"), n("online/"), n("comment/")]);
+  return json(200, { ok: true, cards: cardsN, replies, online, comments });
 }
 
 async function exportAll(req) {
   if (!authorised(req)) return json(401, { error: "key needed" });
   const s = store();
-  const [replies, online, booth] = await Promise.all([all(s, "reply/"), all(s, "online/"), all(s, "booth/")]);
+  const [replies, online, booth, comments] = await Promise.all([all(s, "reply/"), all(s, "online/"), all(s, "booth/"), all(s, "comment/")]);
   const by = (a, b) => when(a) - when(b);
-  return json(200, { exported: now(), replies: replies.sort(by), online: online.sort(by), booth: booth.sort(by) });
+  return json(200, { exported: now(), replies: replies.sort(by), online: online.sort(by), booth: booth.sort(by), comments: comments.sort(by) });
 }
 
 // the free text, for Maks to approve: {items: [{kind, id, text, at, state: "ok"|"no"|null}]}
@@ -264,8 +284,8 @@ async function review(req) {
   const s = store();
   if (req.method === "POST") {
     const b = await body(req, 4 * 1024);
-    const prefix = b.kind === "because" ? "online" : b.kind === "about" ? "reply" : null;
-    if (!prefix || typeof b.id !== "string" || !/^[\w-]{10,60}$/.test(b.id)) return bad("kind must be because or about, with the id");
+    const prefix = { because: "online", about: "reply", comment: "comment" }[b.kind];
+    if (!prefix || typeof b.id !== "string" || !/^[\w-]{10,60}$/.test(b.id)) return bad("kind must be because, about or comment, with the id");
     if (![true, false, null].includes(b.ok)) return bad("ok must be true, false or null");
     const r = await s.get(`${prefix}/${b.id}`, { type: "json" });
     if (!r) return json(404, { error: "no such answer" });
@@ -273,12 +293,143 @@ async function review(req) {
     await s.setJSON(`${prefix}/${b.id}`, r);
     return json(200, { id: b.id, kind: b.kind, state: r.review[b.kind] ?? null });
   }
-  const [online, replies] = await Promise.all([all(s, "online/"), all(s, "reply/")]);
+  const [online, replies, comments] = await Promise.all([all(s, "online/"), all(s, "reply/"), all(s, "comment/")]);
   const items = [
+    ...comments.map(c => ({ kind: "comment", id: c.id, label: "Comment on " + c.label, consent: true, text: c.text, at: c.at, state: c.review?.comment ?? null })),
     ...online.filter(o => o.because).map(o => ({ kind: "because", id: o.id, label: "Online " + String(o.no).padStart(3, "0"), consent: o.consent, text: o.because, at: o.at, state: o.review?.because ?? null })),
     ...replies.filter(r => r.about).map(r => ({ kind: "about", id: r.id, label: "After a conversation", consent: true, text: r.about, at: r.at, state: r.review?.about ?? null }))
   ].sort((a, b) => when(b) - when(a));
   return json(200, { items });
+}
+
+// ---- the card's key: its sticker colours ---------------------------------------------------------
+// The visitor taps the dots on their card (as it is now), then picks the colour of each big sticker.
+// The dots narrow the booth's cards down to a few; the colours, which are never public, unlock one.
+// A wrong try counts against every card it could have been; after TRIES the card locks for a while.
+const secret = () => createHash("sha256").update("talking.systems card token\n" + (process.env.BOOTH_KEY || "")).digest();
+const sign = id => createHmac("sha256", secret()).update("card:" + id).digest("base64url").slice(0, 32);
+function tokenCard(req) {
+  const t = req.headers.get("x-card-token") || "";
+  const i = t.lastIndexOf(".");
+  if (!process.env.BOOTH_KEY || i < 1) return null;
+  const id = t.slice(0, i), sig = t.slice(i + 1);
+  if (!/^[\w-]{1,80}$/.test(id)) return null;
+  const a = Buffer.from(sig), b = Buffer.from(sign(id));
+  return a.length === b.length && timingSafeEqual(a, b) ? id : null;
+}
+const colour = v => { const c = String(v || "").replace("inside ", "").trim(); return COLOURS.includes(c) ? c : null; };
+// all eight question dots are needed (the feeling may be left out), so the dots always narrow it down
+const dotsOf = b => { const d = cleanDots(b); return d && [...d.today, ...d.prediction].every(v => v != null) ? d : null; };
+function distance(card, d) {
+  let n = 0;
+  const a = fields(card), b = fields({ layout: card.layout || "feel", ...d });
+  for (const f of Object.keys(a)) if (a[f] != null && b[f] != null && a[f] !== b[f]) n++;
+  return n;
+}
+async function candidates(s, d) {
+  const booth = (await all(s, "booth/")).filter(c => !c.deleted && Array.isArray(c.today) && c.colours?.today);
+  return booth.map(c => ({ c, d: distance(c, d) })).filter(x => x.d <= NEAR).sort((a, b) => a.d - b.d).map(x => x.c);
+}
+// the colours a card asks for: its big stickers, and its small ones too when the big ones are all one colour
+function key(c) {
+  const big = (c.colours.today || []).map(colour);
+  const known = big.filter(Boolean);
+  const plain = new Set(known).size <= 1;
+  return { big, small: plain ? (c.colours.prediction || []).map(colour) : null };
+}
+const same = (want, got) => Array.isArray(got) && want.every((w, i) => w == null || w === colour(got[i]));
+
+async function find(req) {
+  const d = dotsOf(await body(req, 4 * 1024));
+  if (!d) return bad("today and prediction must be 4 steps each");
+  return json(200, { count: (await candidates(store(), d)).length });
+}
+
+async function unlock(req) {
+  if (!process.env.BOOTH_KEY) return json(503, { error: "not set up" });
+  const b = await body(req, 4 * 1024);
+  const d = dotsOf(b);
+  if (!d || !Array.isArray(b.big) || b.big.length !== 4) return bad("the dots and the four big sticker colours are needed");
+  const s = store();
+  const minute = now().slice(0, 16);
+  const { blobs: recent } = await s.list({ prefix: `urate/${minute}/` });
+  if (recent.length >= UNLOCK_PER_MIN) return json(429, { error: "too many tries right now, try again in a minute" });
+  await s.set(`urate/${minute}/${randomBytes(6).toString("base64url")}`, "");
+
+  const list = await candidates(s, d);
+  if (!list.length) return json(404, { error: "no card with these dots" });
+  const t = Date.now();
+  const locks = await Promise.all(list.map(c => s.get(`lock/${c.id}`, { type: "json" })));
+  const open = list.filter((c, i) => !(locks[i]?.until > t));
+  if (!open.length) {
+    const until = Math.min(...locks.map(l => l?.until || Infinity));
+    return json(429, { error: "locked", minutes: Math.ceil((until - t) / 60000) });
+  }
+  for (const c of open) {
+    const k = key(c);
+    if (!same(k.big, b.big)) continue;
+    if (k.small) {
+      if (!Array.isArray(b.small)) return json(200, { more: "small" });
+      if (!same(k.small, b.small)) continue;
+    }
+    await s.delete(`lock/${c.id}`);
+    return json(200, { token: c.id + "." + sign(c.id), card: own(c) });
+  }
+  // a wrong try: it counts against every card it could have been
+  let left = TRIES;
+  await Promise.all(open.map(async c => {
+    const l = (await s.get(`lock/${c.id}`, { type: "json" })) || { fails: 0, locks: 0 };
+    l.fails += 1;
+    // 30 min, then 1 h, 2 h ... at most a day: slow enough against guessing, short enough if someone
+    // else locks a card on purpose (the dots are public, the colours are not)
+    if (l.fails >= TRIES) { l.until = t + Math.min(LOCK_MIN * 2 ** l.locks, 24 * 60) * 60000; l.locks += 1; l.fails = 0; }
+    left = Math.min(left, l.until > t ? 0 : TRIES - l.fails);
+    await s.setJSON(`lock/${c.id}`, l);
+  }));
+  // 200, not 403: Netlify turns a function's 403 into its own 404 page
+  return json(200, { wrong: true, error: "these colours do not open a card with these dots", left });
+}
+
+// the holder's own view: no colours (they have the card in their hand)
+const own = c => ({ id: c.id, no: c.no ?? null, at: c.at ?? null, layout: c.layout || "feel", today: c.today, prediction: c.prediction, feel: c.feel ?? null, wish: c.wish ?? null });
+
+async function mine(req) {
+  const id = tokenCard(req);
+  if (!id) return json(401, { error: "card key needed" });
+  const s = store();
+  const c = await s.get(`booth/${id}`, { type: "json" });
+  if (!c || c.deleted) return json(404, { error: "no such card" });
+  const [comments, replies] = await Promise.all([all(s, "comment/"), all(s, "reply/")]);
+  return json(200, {
+    card: own(c),
+    comments: comments.filter(x => x.card === id && approved(x, "comment")).map(x => ({ text: x.text, at: x.at })).sort((a, b) => when(a) - when(b)),
+    replies: replies.filter(r => r.card_id === id).length
+  });
+}
+
+async function comment(req) {
+  const b = await body(req, 4 * 1024);
+  const text = String(b.text ?? "").split(/\s+/).filter(Boolean).join(" ").slice(0, 280);
+  if (!text) return bad("a comment needs some words");
+  const card = typeof b.card === "string" && /^[\w-]{1,80}$/.test(b.card) ? b.card : null;
+  if (!card) return bad("which card?");
+  const s = store();
+  let label = null;
+  const pilot = card.match(/^rotterdam-(\d+)$/);
+  if (pilot) label = "Rotterdam " + pilot[1];
+  else {
+    const c = (await s.get(`booth/${card}`, { type: "json" })) || (await s.get(`online/${card}`, { type: "json" }));
+    if (!c || c.deleted || c.consent === false) return json(404, { error: "no such card" });
+    label = (card.startsWith("o-") ? "Online " : "Amsterdam ") + String(c.no ?? "").padStart(3, "0");
+  }
+  const minute = now().slice(0, 16);
+  const [{ blobs: recent }, { blobs: stored }] = await Promise.all([s.list({ prefix: `crate/${minute}/` }), s.list({ prefix: "comment/" })]);
+  if (recent.length >= COMMENT_PER_MIN || stored.length >= COMMENT_MAX)
+    return json(429, { error: "too many comments right now, try again in a minute" });
+  const id = newId("c");
+  await s.set(`crate/${minute}/${id.slice(2, 10)}`, "");
+  await s.setJSON(`comment/${id}`, { id, card, label, text, at: now(), review: {} });
+  return json(200, { id, held: true });
 }
 
 // ---- the router -------------------------------------------------------------------------------
@@ -295,12 +446,10 @@ export default async (req, context) => {
     if (path.startsWith("/talk/online/") && m === "DELETE") return await remove("online", context.params?.id ?? path.split("/").pop(), "answer");
     if (path === "/talk/reply" && m === "POST") return await reply(req);
     if (path.startsWith("/talk/reply/") && m === "DELETE") return await remove("reply", context.params?.id ?? path.split("/").pop(), "reply");
-    if (path === "/talk/look" && m === "POST") {
-      // Reading a card from a photo needs the card reader (Python, OpenCV): it does not run on
-      // Netlify. The talk page then carries on without the card's dots.
-      await req.arrayBuffer().catch(() => null);   // the photo is read into memory and dropped
-      return json(200, { found: false, reason: "no-reader", now: null });
-    }
+    if (path === "/talk/find" && m === "POST") return await find(req);
+    if (path === "/talk/unlock" && m === "POST") return await unlock(req);
+    if (path === "/talk/mine" && m === "GET") return await mine(req);
+    if (path === "/talk/comment" && m === "POST") return await comment(req);
     if (path === "/talk/export" && m === "GET") return await exportAll(req);
     if (path === "/talk/review" && (m === "GET" || m === "POST")) return await review(req);
     return json(404, { error: "not found" });

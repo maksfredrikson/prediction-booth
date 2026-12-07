@@ -1,11 +1,15 @@
 // The wall on the website (wall.html opened on talking.systems): the projected wall's drawing
 // (js/piles.js through js/rows.js) in the site's frame, chosen by place (● ○, as the wall's ⋯ menu),
-// then the cards themselves as the source: the photos of the paper cards, and for a card answered on
-// screen a small drawing of its dots. Replaces the old Explore part of the booth's page (7 Dec).
+// then the cards themselves as the source: each card a small drawing of its dots (no photos and no
+// sticker colours since 7 Dec: the colours are each card's key on connect/). Open a card to read it
+// and to leave a comment for whoever filled it in; Maks approves each comment (review.html) before
+// it reaches them. Replaces the old Explore part of the booth's page (7 Dec).
 import { compose, titleOf } from "./compose.js";
 import { el } from "./dots.js";
 import { rows, key } from "./rows.js";
+import { feelOf } from "./piles.js";
 import { PLACES, talk, loadCards, detail } from "./cards.js";
+import { API } from "../talk/config.js";
 
 const $ = id => document.getElementById(id);
 const pad3 = n => String(n).padStart(3, "0");
@@ -40,7 +44,7 @@ function show() {
   $("field").replaceChildren(P.cards.length
     ? rows(P.cards, { feelNote, moved: talk.moved, nowOf: talk.nowOf, fresh: mine })
     : el("p", "muted", "No cards yet."));
-  $("key").replaceChildren(key({ online: P.cards.some(c => c.source === "online"), moved: P.cards.some(c => talk.moved.has(c.id)) }));
+  $("key").replaceChildren(key({ online: P.cards.some(c => !feelOf(c)), moved: P.cards.some(c => talk.moved.has(c.id)) }));
   grid(P);
   words(P);
 }
@@ -55,27 +59,21 @@ function words(P) {
   $("wordlist").replaceChildren(...list.map(w => { const li = el("li"); li.append(el("q", "", w.text), el("span", "muted", " · " + w.who)); return li; }));
 }
 
-// ---- the cards themselves: the photos, or a small drawing for a card answered on screen ----
+// ---- the cards themselves, each drawn from its dots ---------------------------------------
+const said = c => (c.comments ? " · " + c.comments + (c.comments === 1 ? " comment" : " comments") : "");
 function grid(P) {
   const box = $("grid");
   box.textContent = "";
-  const photos = P.cards.filter(c => c.photo).length;
   const rot = P.cards.some(c => c.source === "rotterdam"), booth = P.cards.some(c => c.source === "booth");
-  $("cards-note").textContent = (rot
-    ? "The Rotterdam cards are the class pilot of 2 Dec 2026: eight paper cards with stickers, photographed on a table and read by the card reader. "
-    : "") + (booth ? "The Amsterdam cards were scanned at the booth at ThingsCon, 11 Dec 2026. " : "")
-    + (photos ? "Open a card to see what was read." : "Open a card to read it.")
-    + (P.cards.length > photos && photos ? " Cards without a photo are drawn from their dots." : "");
+  $("cards-note").textContent = (rot ? "8 cards from a class pilot in Rotterdam, 2 Dec. " : "")
+    + (booth ? "The Amsterdam cards were scanned at the booth at ThingsCon, 11 Dec 2026. " : "")
+    + "Open a card to read it, or to leave a comment for whoever filled it in.";
   P.cards.forEach(c => {
     const b = el("button", "cardtile");
     b.type = "button";
-    if (c.photo) {
-      const img = el("img");
-      img.src = c.photo; img.alt = ""; img.loading = "lazy"; img.width = 480; img.height = 677;
-      b.append(img);
-    } else b.append(rows([c], { one: true, labels: false, height: 36, big: 8, small: 5, feel: !!c.feel }));
-    b.append(el("span", "cardtile__label", label(c)));
-    b.setAttribute("aria-label", "Open card: " + label(c));
+    b.append(rows([c], { one: true, labels: false, height: 36, big: 8, small: 5, feel: !!c.feel }));
+    b.append(el("span", "cardtile__label", label(c) + said(c)));
+    b.setAttribute("aria-label", "Open card: " + label(c) + said(c));
     b.addEventListener("click", () => open(c));
     box.append(b);
   });
@@ -84,7 +82,7 @@ const label = c => (c.source === "rotterdam" ? "Rotterdam " + c.no
   : c.source === "online" ? "Online " + pad3(c.no || 0)
   : "Amsterdam " + pad3(c.no || 0));
 
-// ---- one card: the photo, the dots as read, and the text the booth makes of them --------
+// ---- one card: the dots as read, the text the booth makes of them, and a comment --------
 const dialog = $("card");
 function open(c) {
   dialog.textContent = "";
@@ -100,16 +98,11 @@ function open(c) {
   t.append(el("div", "kicker", label(c) + when), h);
   head.append(t, close);
 
-  const body = el("div", "cardview" + (c.photo ? "" : " cardview--nophoto"));
-  if (c.photo) {
-    const img = el("img", "cardview__photo");
-    img.src = c.photo; img.alt = "The paper card " + label(c) + ", photographed: coloured stickers on the printed dots.";
-    body.append(img);
-  }
+  const body = el("div", "cardview cardview--nophoto");
   const read = el("div", "stack");
   const notes = el("div", "stack stack--s");
   if (c.source === "rotterdam" || c.source === "booth") {
-    notes.append(el("p", "muted", "As read by the card reader" + (c.unsure?.length ? ". It was unsure about " + c.unsure.map(q => "question " + q.slice(1)).join(", ") + ": compare with the photo." : ".")));
+    notes.append(el("p", "muted", "As read by the card reader" + (c.unsure?.length ? ". It was unsure about " + c.unsure.map(q => "question " + q.slice(1)).join(", ") + "." : ".")));
     if (c.years) notes.append(el("p", "muted", "This card asked the years instead of the feeling: " + c.years + " years."));
   }
   if (c.because) notes.append(el("p", "", "“" + c.because + "”"));
@@ -119,7 +112,7 @@ function open(c) {
   const words = el("div", "stack stack--s text");
   words.append(el("div", "kicker", "What the booth makes of it"), el("p", "", text.today), el("p", "", text.prediction),
     el("p", "", (text.priceLead ? text.priceLead + " " : "") + text.price));
-  read.append(words);
+  read.append(words, commentBox(c));
   body.append(read);
   dialog.append(head, body);
   dialog.showModal();
@@ -128,3 +121,45 @@ function open(c) {
 dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
 
 loadCards([...mine][0]).then(show);
+
+// ---- a comment for whoever filled in the card: held until Maks approves it (review.html), then
+// only the card's holder reads it (connect/); the card here shows how many there are
+function commentBox(c) {
+  const box = el("div", "stack stack--s");
+  box.append(el("div", "kicker", "Comments"),
+    el("p", "muted", (c.comments ? said(c).slice(3).replace(/^./, m => m.toUpperCase()) + " so far. " : "")
+      + "Only the person who filled in this card reads them, once Maks has read them first."));
+  if (!API) return box;
+  const form = el("form", "stack stack--s form");
+  const id = "comment-" + c.id;
+  const lab = el("label", "", "Leave a comment for them");
+  lab.htmlFor = id;
+  const ta = el("textarea");
+  ta.id = id; ta.maxLength = 280; ta.rows = 3;
+  const send = el("button", "btn btn--s", "Send");
+  send.type = "submit";
+  const msg = el("p", "note");
+  msg.setAttribute("aria-live", "polite");
+  const row = el("div", "actions");
+  row.append(send);
+  form.append(lab, ta, row, msg);
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const text = ta.value.trim();
+    if (!text) { msg.textContent = "Write something first."; return; }
+    send.disabled = true; msg.textContent = "Sending...";
+    try {
+      const r = await fetch(API + "/talk/comment", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ card: c.id, text }),
+        credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store"
+      });
+      if (r.status === 429) throw new Error("Many comments are coming in right now. Try again in a minute.");
+      if (!r.ok) throw new Error("That did not work (the server answered " + r.status + "). Try again later.");
+      ta.value = "";
+      msg.textContent = "Sent. Maks reads it first; then it reaches whoever filled in this card.";
+    } catch (err) { msg.textContent = err.message; }
+    send.disabled = false;
+  });
+  box.append(form);
+  return box;
+}

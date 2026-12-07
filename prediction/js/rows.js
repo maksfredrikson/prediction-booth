@@ -4,8 +4,8 @@
 // changes. Used by the wall page and the project page (many cards), the card view, the end of the
 // survey and the talk page (one card).
 import { BOOTH as B } from "./content.js";
-import { S, STICKER, FEEL, feelOf, halftone, pileR, most, question, feeling } from "./piles.js";
-export { STICKER };
+import { S, FEELCOL, FEEL, feelOf, halftone, pileR, most, question, feeling } from "./piles.js";
+export { FEELCOL };
 
 const H = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const ok = (v, n) => Number.isInteger(v) && v >= 1 && v <= n;
@@ -43,7 +43,7 @@ function drawRow(svg, cards, qi, o) {
   question(svg, cards, qi, g);
 }
 
-// cards: [{id, today[4], prediction[4], feel, colours?}]
+// cards: [{id, today[4], prediction[4], feel}]
 // o.one: a single card (fixed dot sizes, lower rows); o.labels: question and poles (default true);
 // o.feel: draw the feeling row (default true); o.feelNote: text when no card has a feeling;
 // o.moved, o.nowOf, o.fresh: after the talk, rings and new places (see piles.js)
@@ -100,7 +100,7 @@ function describe(cards) {
   }).join(" ");
 }
 
-// the key, as on the wall: the two dots, the sticker colours, the shift
+// the key, as on the wall: the two dots, the feeling colours, the shift
 export function key(o = {}) {
   halftone();
   const k = H("div", "dotkey");
@@ -116,11 +116,11 @@ export function key(o = {}) {
   if (o.colours !== false) {
     const row = H("span", "dotkey__item");
     const sw = H("span", "dotkey__colours");
-    ["red", "yellow", "green", "blue"].forEach(c => { const i = H("i"); i.style.background = STICKER[c]; sw.append(i); });
-    row.append(sw, "each scanned dot in its sticker's colour");
+    FEELCOL.forEach(c => { const i = H("i"); i.style.background = c; sw.append(i); });
+    row.append(sw, `colour · how they feel about it, ${FEEL.l} to ${FEEL.r}`);
     k.append(row);
   }
-  if (o.online) item(svg => S("circle", { cx: 20, cy: 20, r: 9, class: "pred" }, svg), "in ink · answered online");
+  if (o.online) item(svg => S("circle", { cx: 20, cy: 20, r: 9, class: "pred" }, svg), "in ink · no feeling given");
   if (o.moved) item(svg => { S("circle", { cx: 20, cy: 20, r: 8, class: "pred" }, svg); S("circle", { cx: 20, cy: 20, r: 14, class: "moved" }, svg); }, "ringed · moved after a conversation");
   if (o.shift !== false) item(svg => { S("path", { d: "M4 20 H28", class: "arrow", style: "stroke-width:6" }, svg); S("path", { d: "M24 12 L36 20 L24 28 Z", class: "arrowhead" }, svg); }, "the room's shift");
   return k;

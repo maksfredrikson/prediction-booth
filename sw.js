@@ -1,14 +1,14 @@
 // Offline cache for the whole site (talking.systems and the booth under prediction/), since 7 Dec 2026.
 // Network first, so a new version shows at once when online; the cached copy answers when the
 // network is off or slow. Registered by prediction/js/chrome.js from every page.
-const CACHE = "talking-systems-v37";
+const CACHE = "talking-systems-v38";
 const B = "prediction/";
 const ASSETS = [
-  "./", "index.html",
-  ...["survey.html", "wall.html", "scenarios.html", "about.html", "talk/", "talk/config.js", "css/site.css", "css/wall.css",
+  "./", "index.html", "connect/",
+  ...["survey.html", "wall.html", "scenarios.html", "about.html", "talk/config.js", "css/site.css", "css/wall.css",
     "js/content.js", "js/compose.js", "js/dots.js", "js/piles.js", "js/rows.js", "js/cards.js", "js/scale.js", "js/store.js",
-    "js/chrome.js", "js/survey.js", "js/wallsite.js", "js/wall.js", "js/scenarios.js", "js/talk.js",
-    "cards/rotterdam.json", "cards/thingscon.json", ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => "cards/rotterdam/card-" + n + ".jpg")
+    "js/chrome.js", "js/survey.js", "js/wallsite.js", "js/wall.js", "js/scenarios.js", "js/connect.js",
+    "cards/rotterdam.json", "cards/thingscon.json"
   ].map(f => B + f)
 ];
 
@@ -21,8 +21,8 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
-  // the live data (netlify/functions/talk.mjs) and Maks's review page are never cached here
-  if (/^\/talk\/(cards|summary|health|export|review)/.test(url.pathname) || url.pathname.endsWith("/review.html")) return;
+  // the live data and the card page's calls (netlify/functions/talk.mjs) and Maks's review page are never cached here
+  if (/^\/talk\//.test(url.pathname) || url.pathname.endsWith("/review.html")) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
