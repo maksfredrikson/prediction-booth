@@ -1,7 +1,7 @@
 // Offline cache for the whole site (talking.systems and the booth under prediction/), since 7 Dec 2026.
 // Network first, so a new version shows at once when online; the cached copy answers when the
 // network is off or slow. Registered by prediction/js/chrome.js from every page.
-const CACHE = "talking-systems-v36";
+const CACHE = "talking-systems-v37";
 const B = "prediction/";
 const ASSETS = [
   "./", "index.html",
@@ -21,6 +21,8 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  // the live data (netlify/functions/talk.mjs) and Maks's review page are never cached here
+  if (/^\/talk\/(cards|summary|health|export|review)/.test(url.pathname) || url.pathname.endsWith("/review.html")) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {

@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""From the booth to the site: write the cards scanned at the booth into the site's data file.
+"""From the booth to the site, offline: write the cards scanned at the booth into the site's data file.
+
+Since 7 Dec the booth's cards normally reach the site live: the card reader pushes each saved card to the
+site's Netlify function (server.py --talk-url https://talking.systems --talk-token <BOOTH_KEY>). This
+script is the fallback, for when the push did not run (no wifi, no key): the file is what the site shows
+when the live feed does not answer, and the feed wins for the same card.
 
     python3 tools/export-booth.py                      # from ~/PredictionBooth/data/scans.jsonl
     python3 tools/export-booth.py --data <folder>      # another data folder of the card reader

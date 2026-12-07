@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Review the words · talking.systems</title>
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23111'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23f4f2ee'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/site.css">
+<style>
+  .rev { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; max-width: 70ch; }
+  .rev li { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 8px; }
+  .rev .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .rev [aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 2px; }
+</style>
+</head>
+<!-- For Maks only (7 Dec): the free text people wrote (the survey's "I predict this because" line,
+     the talk page's "What did you talk about?") stays off the site until it is approved here.
+     The key is the BOOTH_KEY set in Netlify; it is kept in this tab only (sessionStorage).
+     Dots, feelings and yes/partly/no need no approval: they are on the wall at once. -->
+<body>
+<main class="main">
+  <section class="sec stack stack--l">
+    <div class="stack stack--s">
+      <a class="brand" href="../">talking.systems</a>
+      <div class="kicker">For Maks</div>
+      <h1 class="big big--s">Review the words</h1>
+      <p class="muted read">What people wrote shows on the wall only after you approve it here. Approve it, keep it off, or leave it waiting. Lines from people who said "keep them out of the publication" can never be shown.</p>
+    </div>
+    <form id="login" class="stack form">
+      <div class="field">
+        <label for="key">The key (BOOTH_KEY in Netlify)</label>
+        <input id="key" type="password" autocomplete="off">
+      </div>
+      <div class="actions"><button class="btn" type="submit">Show the words</button></div>
+    </form>
+    <p class="note" id="msg" aria-live="polite"></p>
+    <ul class="rev" id="list"></ul>
+  </section>
+</main>
+<script type="module">
+  import { API } from "./talk/config.js";
+  const $ = id => document.getElementById(id);
+  const K = "talking-systems-review-key";
+  let key = sessionStorage.getItem(K) || "";
+  const say = t => { $("msg").textContent = t; };
+
+  async function call(method, body) {
+    const r = await fetch(API + "/talk/review", {
+      method, headers: { Authorization: "Bearer " + key, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer"
+    });
+    if (r.status === 401 || r.status === 403) { sessionStorage.removeItem(K); key = ""; $("login").hidden = false; throw new Error("That key is not right."); }
+    if (!r.ok) throw new Error("The server answered " + r.status + ".");
+    return r.json();
+  }
+
+  function item(w) {
+    const li = document.createElement("li");
+    const head = document.createElement("div");
+    head.className = "kicker";
+    head.textContent = w.label + " · " + new Date(w.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+      + (w.kind === "because" ? " · I predict this because" : " · What did you talk about?");
+    const q = document.createElement("p");
+    q.textContent = "“" + w.text + "”";
+    const row = document.createElement("div");
+    row.className = "actions";
+    const state = document.createElement("span");
+    state.className = "muted";
+    const paint = () => {
+      state.textContent = !w.consent ? "Kept out: they said no to the publication" : w.state === "ok" ? "On the wall" : w.state === "no" ? "Kept off" : "Waiting";
+      row.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === String(w.state === "ok" ? true : w.state === "no" ? false : null))));
+    };
+    [[true, "Approve"], [false, "Keep off"], [null, "Undecided"]].forEach(([v, t]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn btn--plain btn--s"; b.textContent = t; b.dataset.v = String(v);
+      b.disabled = !w.consent && v === true;
+      b.addEventListener("click", async () => {
+        try { const d = await call("POST", { kind: w.kind, id: w.id, ok: v }); w.state = d.state; paint(); say("Saved. The wall shows it within a few seconds."); }
+        catch (e) { say(e.message); }
+      });
+      row.append(b);
+    });
+    row.append(state);
+    li.append(head, q, row);
+    paint();
+    return li;
+  }
+
+  async function load() {
+    if (!API) { say("This page works on talking.systems (Netlify) or with netlify dev, not here."); return; }
+    if (!key) { $("login").hidden = false; return; }
+    $("login").hidden = true;
+    say("Loading...");
+    try {
+      const d = await call("GET");
+      $("list").replaceChildren(...d.items.map(item));
+      const waiting = d.items.filter(w => w.consent && !w.state).length;
+      say(d.items.length ? waiting + " waiting, " + d.items.length + " in all." : "Nothing written yet.");
+    } catch (e) { say(e.message); }
+  }
+  $("login").addEventListener("submit", e => {
+    e.preventDefault();
+    key = $("key").value.trim(); $("key").value = "";
+    sessionStorage.setItem(K, key);
+    load();
+  });
+  load();
+</script>
+</body>
+</html>

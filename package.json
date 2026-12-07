@@ -1,0 +1,9 @@
+{
+  "name": "talking-systems",
+  "private": true,
+  "type": "module",
+  "description": "talking.systems: the static site plus the Netlify functions under netlify/functions (no build step for the site).",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12"
+  }
+}

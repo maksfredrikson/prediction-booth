@@ -1,0 +1,118 @@
+# talking.systems on Netlify (7 Dec 2026). The site is the repo itself: plain files, no build step.
+# The data lives in Netlify Blobs, written by the function in netlify/functions/talk.mjs while the site
+# runs, so a new answer or a new scanned card never needs a deploy (each production deploy costs
+# credits: README, "Netlify").
+[build]
+  publish = "."
+  command = ""
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# ---- old addresses ------------------------------------------------------------------------------
+# Until the DNS moves, GitHub Pages serves the same repo and uses the small forwarding pages that are
+# still in it (survey.html, talk/index.html, ...). On Netlify these rules answer first (force), with
+# a real 301. The query string goes along by itself; a #hash stays in the browser across a redirect.
+
+# The printed address on every card from 8 Dec: talking.systems/talk/ -> the talk page
+[[redirects]]
+  from = "/talk/"
+  to = "/prediction/talk/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/talk/index.html"
+  to = "/prediction/talk/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/survey.html"
+  to = "/prediction/survey.html"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/scenarios.html"
+  to = "/prediction/scenarios.html"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/about.html"
+  to = "/prediction/about.html"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/paper/card.html"
+  to = "/prediction/paper/card.html"
+  status = 301
+  force = true
+
+# Explore became the wall (7 Dec)
+[[redirects]]
+  from = "/explore.html"
+  to = "/prediction/wall.html"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/prediction/explore.html"
+  to = "/prediction/wall.html"
+  status = 301
+  force = true
+# prediction/ is the project page now; its old #explore / #data links are sent on by the root page
+[[redirects]]
+  from = "/prediction/"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/prediction/index.html"
+  to = "/"
+  status = 301
+  force = true
+
+# The repo's own files that are not part of the site
+[[redirects]]
+  from = "/tools/*"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/package.json"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/package-lock.json"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/netlify.toml"
+  to = "/404"
+  status = 404
+  force = true
+
+# ---- headers --------------------------------------------------------------------------------------
+# the review page is for Maks only: not in search engines (it asks for the key before it shows anything)
+[[headers]]
+  for = "/prediction/review.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Referrer-Policy = "no-referrer"
+# the service worker must always be fetched fresh, so a new version of the site reaches every phone
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+# local test: netlify dev (README, "Netlify") serves the files and runs the function on :8888,
+# with a local stand-in for Blobs, so nothing reaches the real site
+[dev]
+  framework = "#static"
+  port = 8888

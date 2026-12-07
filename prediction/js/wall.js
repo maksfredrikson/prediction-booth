@@ -10,6 +10,7 @@
 // (wallsite.js); wall.html decides which.
 import { BOOTH as B } from "./content.js";
 import { S, STICKER, tint as tintOf, FEEL, feelOf, halftone, pile, pileR, question, feeling } from "./piles.js";
+import { API } from "../talk/config.js";
 
 const P = new URLSearchParams(location.search);
 const SRC = P.get("src") || "http://127.0.0.1:4420/scans.json";
@@ -28,9 +29,14 @@ if (POSTER && P.get("labels") !== "1") document.body.classList.add("bare");
 // filled = yes, half = partly, ring = no, faint = not asked
 const MARK = P.get("mark") === "wish";
 const EVERY = Math.max(1, Number(P.get("every")) || 2) * 1000;
-// ?talk=<base url>: the talk follow-up server (s3/trajectory/prediction-booth-talk-followup-2026-12-06.md).
-// The wall reads <talk>/talk/summary every 10 s for the conversation counter and the moved cards.
-const TALK = (P.get("talk") || "").replace(/\/$/, "");
+// The live feed of the website (netlify/functions/talk.mjs, since 7 Dec): every card scanned at the
+// booth and every answer given online, one dataset for the booth and the site. The wall reads
+// <talk>/talk/summary and <talk>/talk/cards every 10 s: the conversation counter, the moved cards,
+// the online answers, and the booth's cards when the card reader on this MacBook is not running.
+// Default https://talking.systems (or the page's own address on Netlify); ?talk=<base url> for
+// another, ?talk=0 for none (the wall then reads only the card reader). ?demo reads none unless ?talk is given.
+const TALK0 = P.get("talk");
+const TALK = TALK0 === "0" || (DEMO && !TALK0) ? "" : (TALK0 || (API ? location.origin : "https://talking.systems")).replace(/\/$/, "");
 let moved = new Set();   // card ids whose visitor moved dots after a conversation
 let nowOf = new Map();   // card id -> { today[4], prediction[4], feel }: the dots as the card is now, after the talk
 const PLACE = P.get("place") || "ThingsCon, Amsterdam";
@@ -286,7 +292,8 @@ function render(data, mode) {
 // Amsterdam) = the card reader, live; All = both together; Last = only the newest card.
 // The line at the bottom switches between them (click, or keys 1-4); ?show=rotterdam|here|all|last.
 let liveOnce = false, liveData = null, lostSince = null, pilotData = null, knownLive = null;
-let online = [];   // answers given on the website, from <talk>/talk/cards (?talk=): ink dots, no stickers
+let online = [];   // answers given on the website, from <talk>/talk/cards: ink dots, no stickers
+let feedBooth = [];   // the booth's cards as the website has them (the booth pushes each saved card)
 const HERE = (PLACE.split(",").pop() || PLACE).trim();
 // the ⋯ menu (Maks, 6 Dec): NL = every card so far, Rotterdam and the booth's place together, is the default
 const PLACES = [["all", "NL"], ["rotterdam", "Rotterdam"], ["here", HERE], ["last", "Last"], ["online", "Online"]];
@@ -306,7 +313,10 @@ const stamp = c => Date.parse(c.updated || c.at || "") || 0;
 function view() {
   const sel = show || "all";
   const pilot = (pilotData?.cards || []).map(c => ({ ...c, place: "Rotterdam" }));
-  const live = (liveData?.cards || []).filter(c => !c.deleted).map(c => ({ ...c, place: HERE }));
+  // the card reader here first (it is the newest), then what the website has that the reader does not
+  const local = (liveData?.cards || []);
+  const known = new Set(local.map(c => c.id));
+  const live = [...local, ...feedBooth.filter(c => !known.has(c.id))].filter(c => !c.deleted).map(c => ({ ...c, place: HERE }));
   document.querySelectorAll("#places button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === sel));
   if (sel === "rotterdam") return [{ ...pilotData, cards: pilot }, "pilot"];
   if (sel === "here") return [{ cards: live }, "live"];
@@ -353,6 +363,8 @@ async function tick() {
     if (liveOnce) {
       lostSince ??= new Date();
       $("status").textContent = `Card reader not answering since ${time(lostSince)} · showing the last ${liveData?.cards?.length ?? 0} cards`;
+    } else if (feedBooth.length) {
+      $("status").textContent = `Card reader not running here · ${feedBooth.length} booth cards from ${new URL(TALK).host}`;
     } else {
       $("status").textContent = `Card reader not running (${new URL(SRC).host}) · showing the class pilot cards`;
     }
@@ -377,8 +389,12 @@ async function talk() {
     // the answers given on the website join the wall as their own place
     try {
       const d = await get(TALK + "/talk/cards", 4000);
-      const web = (d.cards || []).filter(c => c.source === "online" && Array.isArray(c.today) && Array.isArray(c.prediction));
-      if (JSON.stringify(web) !== JSON.stringify(online)) { online = web; lastKey = ""; if (lastData) show_(); }
+      const ok = c => Array.isArray(c.today) && Array.isArray(c.prediction);
+      const web = (d.cards || []).filter(c => c.source === "online" && ok(c));
+      const booth = (d.cards || []).filter(c => c.source === "booth" && ok(c));
+      if (JSON.stringify(web) !== JSON.stringify(online) || JSON.stringify(booth) !== JSON.stringify(feedBooth)) {
+        online = web; feedBooth = booth; lastKey = ""; if (lastData) show_();
+      }
       const ob = document.querySelector('#places button[data-k="online"]');
       if (ob) ob.hidden = !online.length;
     } catch (e) { /* keep the last online answers */ }

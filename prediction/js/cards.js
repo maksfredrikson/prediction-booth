@@ -3,8 +3,10 @@
 //   Amsterdam: the cards scanned at the ThingsCon booth (11 Dec 2026): cards/thingscon.json, written
 //              after the event from the booth's scans by tools/export-booth.py (README, "From the
 //              booth to the site"). The same format as the card reader's live feed (scans.json).
-//   Online:    the answers given on this site, once the talk server is connected (talk/config.js):
-//              GET /talk/cards (it also carries the booth's cards, pushed as they are scanned).
+//   Online:    the answers given on this site: GET /talk/cards, the site's own Netlify function
+//              (netlify/functions/talk.mjs; talk/config.js says when it is there). The same feed
+//              carries the booth's cards, pushed by the card reader as they are scanned, so they show
+//              here at once; the exported file is the fallback when the feed does not answer.
 // Paths are relative to this file, so the project page one folder up can use it too.
 import { API } from "../talk/config.js";
 
@@ -15,13 +17,14 @@ export const PLACES = [
   { k: "booth", name: "Amsterdam", cards: [], what: "ThingsCon, Amsterdam, 11 Dec 2026, scanned at the booth" },
   { k: "online", name: "Online", cards: [], what: "Online, answered on this site" }
 ];
-export const talk = { withheld: 0, moved: new Set(), nowOf: new Map(), conversations: 0 };
+export const talk = { withheld: 0, moved: new Set(), nowOf: new Map(), conversations: 0, words: [], live: false };
 
 const json = async (url, opt) => { const r = await fetch(url, opt); if (!r.ok) throw new Error(r.status); return r.json(); };
 const okCard = c => c && Array.isArray(c.today) && Array.isArray(c.prediction) && !c.deleted;
 const photo = c => (c.photo ? { ...c, photo: new URL(c.photo, HOME).href } : c);
 
-export async function loadCards() {
+// bust: a card just added on this device (?mine=) asks past the 10 s the CDN keeps the feed
+export async function loadCards(bust) {
   const [rot, booth] = await Promise.allSettled([
     json(new URL("cards/rotterdam.json", HOME)),
     json(new URL("cards/thingscon.json", HOME))
@@ -31,7 +34,8 @@ export async function loadCards() {
   if (API) {
     const opt = { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" };
     try {
-      const d = await json(API + "/talk/cards", opt);
+      const d = await json(API + "/talk/cards" + (bust ? "?t=" + encodeURIComponent(bust) : ""), opt);
+      talk.live = true;
       const live = (d.cards || []).filter(okCard);
       // the server's booth cards are the same scans as the exported file (same ids): the server wins
       const ids = new Set(live.map(c => c.id));
@@ -43,6 +47,7 @@ export async function loadCards() {
       // conversations reported afterwards: which cards moved, and where their dots are now
       const t = await json(API + "/talk/summary", opt);
       talk.conversations = Number(t.conversations) || 0;
+      talk.words = Array.isArray(t.words) ? t.words.filter(w => w && typeof w.text === "string") : [];
       talk.moved = new Set(t.moved_cards || []);
       for (const [id, v] of Object.entries(t.cards || {})) {
         if (v?.moved) talk.moved.add(id);

@@ -201,6 +201,14 @@ function notFound(reason) {
       actions(button("Carry on", "btn", askTalk)), actions(button("Back", "linkbtn", start)));
     return;
   }
+  if (reason === "no-reader") {
+    // the site's server (Netlify) cannot read photos: the card reader needs Python and OpenCV
+    mount(head("Your card", "We could not read your card"),
+      el("p", "lead", "Reading cards from a photo is not online yet. Your photo was not kept."),
+      el("p", "muted", "Carry on: your reply counts, without your card's dots."),
+      actions(button("Carry on", "btn", askTalk)), actions(button("Back", "linkbtn", start)));
+    return;
+  }
   const why = reason === "error" ? "The card reader did not answer."
     : reason === "no-match" ? "We could read your card but did not find it among the cards from the booth."
     : "We could not read the dots in this photo. Lay the card flat in good light, the whole card in the picture.";

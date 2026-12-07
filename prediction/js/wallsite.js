@@ -42,6 +42,17 @@ function show() {
     : el("p", "muted", "No cards yet."));
   $("key").replaceChildren(key({ online: P.cards.some(c => c.source === "online"), moved: P.cards.some(c => talk.moved.has(c.id)) }));
   grid(P);
+  words(P);
+}
+
+// ---- what people wrote: only the lines Maks approved (review.html) ------------------------
+function words(P) {
+  const list = [
+    ...P.cards.filter(c => c.because).map(c => ({ text: c.because, who: label(c) })),
+    ...(P.k === "all" || P.k === "booth" ? talk.words.map(w => ({ text: w.text, who: "After a conversation" })) : [])
+  ];
+  $("words").hidden = !list.length;
+  $("wordlist").replaceChildren(...list.map(w => { const li = el("li"); li.append(el("q", "", w.text), el("span", "muted", " · " + w.who)); return li; }));
 }
 
 // ---- the cards themselves: the photos, or a small drawing for a card answered on screen ----
@@ -101,6 +112,7 @@ function open(c) {
     notes.append(el("p", "muted", "As read by the card reader" + (c.unsure?.length ? ". It was unsure about " + c.unsure.map(q => "question " + q.slice(1)).join(", ") + ": compare with the photo." : ".")));
     if (c.years) notes.append(el("p", "muted", "This card asked the years instead of the feeling: " + c.years + " years."));
   }
+  if (c.because) notes.append(el("p", "", "“" + c.because + "”"));
   if (talk.moved.has(c.id)) notes.append(el("p", "muted", "After a conversation, its visitor moved some dots: the rings show where they were, the dotted lines where they are now."));
   read.append(notes, rows([c], { one: true, feel: !!c.feel, moved: talk.moved, nowOf: talk.nowOf }));
   const text = compose(c);
@@ -115,4 +127,4 @@ function open(c) {
 }
 dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
 
-loadCards().then(show);
+loadCards([...mine][0]).then(show);
