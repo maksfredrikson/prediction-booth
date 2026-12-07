@@ -468,7 +468,7 @@ function alignToDots(flat, m = 0, layout = "feel", wide = false) {
     // the title line "PREDICTION BOOTH" must show at the top: thin print, a few % of its band
     // (a shadow edge or glare filling the band is not a title)
     const t = printInk(g, 6.5, 10.5, 7, 35, inkMask(g));
-    cands.push({ title: Math.round((t >= 0.015 && t <= 0.35 ? t : 0) * 1000) / 1000, raw_title: +t.toFixed(3), turned, g, pairs, err });
+    cands.push({ title: Math.round((t >= 0.006 && t <= 0.35 ? t : 0) * 1000) / 1000, raw_title: +t.toFixed(3), turned, g, pairs, err });
   }
   tried.push({ titles: cands.map(c => [c.turned, c.raw_title]) });
   cands.sort((x, y) => y.title - x.title || (x.turned - y.turned));
