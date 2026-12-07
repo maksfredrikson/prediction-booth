@@ -8,13 +8,16 @@
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23111'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23f4f2ee'/%3E%3C/svg%3E">
 <script>try { if (localStorage.getItem("prediction-booth-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}</script>
-<link rel="stylesheet" href="css/site.css">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/geist-latin-wght.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/geist-mono-latin-wght.woff2">
+<link rel="stylesheet" href="css/site-next.css">
 </head>
+<!-- Five ready-made predictions laid out as cards (7 Dec): each a drawing of its dots, as on the
+     paper card, with its name. A card opens to its text. js/scenarios.js; scenarios.html#3 opens the third. -->
 <body>
 <aside class="side">
   <a class="brand" href="../">talking.systems</a>
   <nav aria-label="Sections">
-    <a href="survey.html">Survey</a>
     <a href="wall.html">Wall</a>
     <a href="../connect/">Connect</a>
     <a href="scenarios.html" aria-current="page">Scenarios</a>
@@ -24,21 +27,17 @@
 </aside>
 
 <main class="main">
-  <section class="sec stack stack--l">
-    <!-- the scenarios are chosen with the row of chips at the very top -->
+  <section class="stack stack--l" aria-labelledby="scen-h">
     <div class="head">
       <div class="kicker">Scenarios</div>
-      <div class="chips" id="scenario-nav" role="group" aria-label="Choose a scenario"></div>
+      <h1 class="display" id="scen-h">Which one is closest to yours?</h1>
+      <p class="read muted">These five predictions were written before any visitor answered. They are not data: nobody gave them.</p>
     </div>
-    <div id="scenario" aria-live="polite"></div>
-  </section>
-
-  <section class="sec stack">
-    <p class="read muted">These five predictions were written before any visitor answered. They are not data: nobody gave them.</p>
-    <p class="lead">Which one is closest to yours?</p>
-    <div class="actions"><a class="btn" href="survey.html">Start the survey</a></div>
+    <div class="scen" id="scenarios"></div>
   </section>
 </main>
+
+<dialog class="card" id="scenario" aria-labelledby="scenario-title"></dialog>
 
 <script type="module" src="js/chrome.js"></script>
 <script type="module" src="js/scenarios.js"></script>

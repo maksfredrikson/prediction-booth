@@ -1,4 +1,4 @@
-// Every card the website knows, by place. Used by the wall page (wallsite.js) and the project page.
+// Every card the website knows, by place. Used by the wall page (wallsite.js) and the project page (index.html).
 //   Rotterdam: the class pilot's paper cards (2 Dec 2026), as the card reader read them: cards/rotterdam.json.
 //              No photos and no sticker colours on the site since 7 Dec: the colours are each card's key.
 //   Amsterdam: the cards scanned at the ThingsCon booth (11 Dec 2026): cards/thingscon.json, written
@@ -60,6 +60,12 @@ export async function loadCards(bust) {
   PLACES[0].cards = PLACES.slice(1).flatMap(p => p.cards);
   return PLACES;
 }
+
+// a card's name on the site: its place and its number
+const pad3 = n => String(n).padStart(3, "0");
+export const label = c => (c.source === "rotterdam" ? "Rotterdam " + c.no
+  : c.source === "online" ? "Online " + pad3(c.no || 0)
+  : "Amsterdam " + pad3(c.no || 0));
 
 // the wall's detail line: place · date · how many cards
 export const count = n => n + (n === 1 ? " card" : " cards");

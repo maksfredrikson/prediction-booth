@@ -4,7 +4,10 @@
 // The wall shows where every sticker went, never which colours were picked (Maks: "We show where
 // your stickers went, never which colours you picked. The colours are your key."). So:
 //   1. Scan (first, experimental; Maks, 7 Dec: "fine to have nice scanning as long as we have a
-//      fallback with input"): the phone's camera, a card outline, one picture. The card reader runs
+//      fallback with input"). The page opens on it (Maks, 7 Dec: "opening access to the camera by
+//      default and having a button", "a full-screen page with minimal UI"): the camera's picture
+//      fills the screen, a card outline, one button, and under it the way to the fallback. A phone
+//      that remembers a card opens that card instead, and no camera is asked for. The card reader runs
 //      in the browser (./cardreader.js, copied from s3/prototypes/card-reader/browser, plain JS, no
 //      OpenCV: readCard(canvas, {guide}) -> {ok, today, prediction, feel, colours, check}, its
 //      README); the picture never leaves the phone. ok: false (the printed dots did not anchor the
@@ -20,10 +23,11 @@
 //   3. Their card opens: its dots, their wish, the comments approved on it (GET /talk/mine), and
 //      "Did this card start a conversation?" (POST /talk/reply, linked to the card by its token).
 // The token stays on this phone (localStorage) until "Forget this card". No names, no photo sent.
-// ?mockscan=ok|unsure|fail|noanchor stands in for the reader when testing (the local test card t-001).
+// ?mockscan=ok|unsure|fail|noanchor stands in for the reader when testing (the local test card t-001);
+// with it the page opens without the camera, on the plain page a refused camera gets.
 import { BOOTH as B } from "./content.js";
 import { el } from "./dots.js";
-import { rows } from "./rows.js";
+import { cardRows } from "./hist.js";
 import { createScale } from "./scale.js";
 import { API } from "../talk/config.js";
 
@@ -50,6 +54,7 @@ function button(text, cls, on) { const b = el("button", cls, text); b.type = "bu
 const actions = (...nodes) => { const d = el("div", "actions"); d.append(...nodes.filter(Boolean)); return d; };
 const head = (kicker, title) => stack("stack--s", kicker ? el("div", "kicker", kicker) : null, el("h1", "big", title));
 function mount(...nodes) {
+  leave();                // every other screen is without the camera
   screen.textContent = "";
   const d = el("div", "screen stack stack--l");
   const brand = el("a", "brand", "talking.systems");
@@ -102,18 +107,12 @@ async function call(method, path, body, token) {
 }
 const label = c => "Amsterdam " + String(c.no ?? "").padStart(3, "0");
 
-// ---- 1. what this is ----------------------------------------------------------------------
+// ---- 1. the page opens on the camera; a phone that remembers a card opens that card ---------
 function start() {
   const s = saved.get();
   if (s) return mine();
   dots = blank(); big = [null, null, null, null]; small = null; read = null; via = "tap";
-  mount(
-    head("Your card", "Connect your card"),
-    el("p", "lead", "Scan your card to open it here. The colours of your stickers are your key: the wall shows where your stickers went, never which colours you picked."),
-    el("p", "muted", "No names. The picture stays on this phone. Then you see your card, the comments people left on it, and you can say if it started a conversation."),
-    API ? null : el("p", "note", "This page works on talking.systems. Here it is not connected, so nothing is sent."),
-    actions(button("Scan my card", "btn", scan)),
-    actions(button("Can't scan? Tap your dots instead", "linkbtn", () => copy())));
+  scan();
 }
 
 // ---- 1b. scan: the camera, an outline, one picture; the reader runs here ----------------------
@@ -148,59 +147,93 @@ function adapt(r) {
   return out;
 }
 
-let stream = null;
+// The camera is on only while its screen is in front. run counts the camera screens, so an answer
+// to the camera question that comes after the visitor has moved on is dropped.
+let stream = null, scanning = false, run = 0, away = false;
 const stop = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+const leave = () => { scanning = false; run++; stop(); };
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { if (scanning) { away = true; stop(); } }
+  else if (away) { away = false; if (scanning) scan(); }
+});
+addEventListener("pagehide", stop);
+
 async function scan() {
-  const tap = actions(button("Can't scan? Tap your dots instead", "linkbtn", () => { stop(); copy(); }));
-  const note = el("p", "note", "Scanning is experimental. If it misses, tap your dots.");
-  const frame = el("div", "scanframe");
+  loadReader().catch(() => {});   // start loading the reader while the visitor lines up the card
+  if (MOCK || !navigator.mediaDevices?.getUserMedia) return noCamera();
+  leave();
+  const my = run;
+  // the whole screen: the camera's picture, the card's outline over it, and as little else as will do
+  const view = el("div", "scan");
   const video = el("video");
   video.playsInline = true; video.muted = true; video.autoplay = true;
   video.setAttribute("playsinline", "");
-  frame.append(video, el("div", "scanframe__card"));
-  const shoot = button("Scan", "btn", async () => {
+  const outline = el("div", "scan__card");
+  const mid = el("div", "scan__mid");
+  mid.append(outline);
+  const brand = el("a", "brand", "talking.systems");
+  brand.href = "../";
+  const bar = el("div", "scan__bar");
+  bar.append(brand, el("h1", "label", "Connect your card"));
+  const top = el("div", "scan__top");
+  top.append(bar, el("p", "scan__say", "Lay the card flat in good light and fill the outline with it."));
+  const shoot = button("Starting the camera…", "btn", async () => {
     if (!video.videoWidth) return;
+    shoot.disabled = true;
     const c = document.createElement("canvas");
     c.width = video.videoWidth; c.height = video.videoHeight;
     c.getContext("2d").drawImage(video, 0, 0);
     // where the outline sat over the video, taken while the video is still on screen: it helps the
     // reader find a black card on a dark table
     let guide = null;
-    try { guide = (await loadReader()).guideFor(video, frame.querySelector(".scanframe__card")); } catch (e) {}
-    stop();
+    try { guide = (await loadReader()).guideFor(video, outline); } catch (e) {}
     readFrame(c, guide);
   });
-  loadReader().catch(() => {});   // start loading the reader while the visitor lines up the card
-  // no camera here (refused, none, or not https): the phone's own camera app, through a file input
-  const fileIn = () => {
-    const input = el("input");
-    input.type = "file"; input.accept = "image/*"; input.setAttribute("capture", "environment"); input.className = "photo-in";
-    input.addEventListener("change", async () => {
-      const f = input.files && input.files[0];
-      if (!f) return;
-      try {
-        const img = await createImageBitmap(f, { imageOrientation: "from-image" });
-        const c = document.createElement("canvas");
-        c.width = img.width; c.height = img.height;
-        c.getContext("2d").drawImage(img, 0, 0);
-        readFrame(c);
-      } catch (e) { copy("The picture could not be opened. Tap your dots instead."); }
-    });
-    return input;
-  };
-  if (!MOCK && navigator.mediaDevices?.getUserMedia) {
-    mount(head("Step 1 of 2", "Scan your card"), el("p", "lead", "Lay the card flat in good light and fill the outline with it."), note, frame, actions(shoot), tap);
+  shoot.disabled = true;
+  video.addEventListener("loadedmetadata", () => { shoot.disabled = false; shoot.textContent = "Scan"; });
+  const bottom = el("div", "scan__bottom");
+  bottom.append(shoot,
+    button("Can't scan? Tap your dots instead", "linkbtn", () => copy()),
+    el("p", "note", API ? "No names. The picture stays on this phone." : "This page works on talking.systems. Here it is not connected, so nothing is sent."));
+  view.append(video, top, mid, bottom);
+  screen.textContent = "";
+  screen.append(view);
+  window.scrollTo(0, 0);
+  scanning = true;
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    if (my !== run) { s.getTracks().forEach(t => t.stop()); return; }     // the visitor has moved on
+    stream = s;
+    video.srcObject = s;
+  } catch (e) { if (my === run) noCamera(); }
+}
+
+// No live camera here (refused, none, or not https), or the test stand-in: a plain page that says
+// what this is, and one picture through the phone's own camera app (a file input).
+function noCamera() {
+  const input = el("input");
+  input.type = "file"; input.accept = "image/*"; input.setAttribute("capture", "environment"); input.className = "photo-in";
+  input.addEventListener("change", async () => {
+    const f = input.files && input.files[0];
+    if (!f) return;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-      video.srcObject = stream;
-      return;
-    } catch (e) { stop(); }
-  }
-  // the mock, or no live camera: one picture through the phone's camera app
-  const input = fileIn();
-  mount(head("Step 1 of 2", "Scan your card"),
-    el("p", "lead", "Take a picture of the whole card, flat, in good light."), note, input,
-    actions(button(MOCK ? "Scan (test)" : "Take a picture", "btn", () => (MOCK ? readFrame(document.createElement("canvas")) : input.click()))), tap);
+      const img = await createImageBitmap(f, { imageOrientation: "from-image" });
+      const c = document.createElement("canvas");
+      c.width = img.width; c.height = img.height;
+      c.getContext("2d").drawImage(img, 0, 0);
+      readFrame(c);
+    } catch (e) { copy("The picture could not be opened. Tap your dots instead."); }
+  });
+  mount(
+    head("Your card", "Connect your card"),
+    el("p", "lead", "Scan your card to open it here. The colours of your stickers are your key: the wall shows where your stickers went, never which colours you picked."),
+    el("p", "muted", "No names. The picture stays on this phone. Then you see your card, the comments people left on it, and you can say if it started a conversation."),
+    API ? null : el("p", "note", "This page works on talking.systems. Here it is not connected, so nothing is sent."),
+    input,
+    stack("stack--s",
+      actions(button(MOCK ? "Scan (test)" : "Take a picture", "btn", () => (MOCK ? readFrame(document.createElement("canvas")) : input.click()))),
+      el("p", "note", "Take a picture of the whole card, flat, in good light. Scanning is experimental. If it misses, tap your dots.")),
+    actions(button("Can't scan? Tap your dots instead", "linkbtn", () => copy())));
 }
 
 async function readFrame(canvas, guide) {
@@ -243,7 +276,7 @@ function confirmScan() {
   });
   mount(
     head("Step 2 of 2", "Is this your card?"),
-    rows([{ id: "scan", today: dots.today, prediction: dots.prediction, feel: dots.feel }], { one: true, feel: !!dots.feel }),
+    cardRows({ id: "scan", today: dots.today, prediction: dots.prediction, feel: dots.feel }, { feel: !!dots.feel }),
     stack("stack--s", el("p", "muted", "The colours it read (only you see them):"), chips),
     actions(button("Yes, open my card", "btn", () => { via = "scan"; small = [...read.small]; open(); })),
     actions(button("No, let me check the dots", "linkbtn", () => copy())));
@@ -426,7 +459,7 @@ async function mine() {
 
   mount(
     head("Your card", label(card)),
-    rows([card], { one: true, feel: !!card.feel }),
+    cardRows(card, { feel: !!card.feel }),
     card.wish ? el("p", "", "Is this where you want it to go? " + (WISH[card.wish] || card.wish) + ".") : null,
     commentBox,
     talkBox,

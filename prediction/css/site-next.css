@@ -1,10 +1,11 @@
 /* talking.systems · the site's look, redrawn on tokens (7 Dec 2026): Geist, one ink, hairlines.
-   Reads css/tokens.css. In use on the website's wall only so far (wall.html, website view; the
-   drawing is js/hist.js). It styles the same class names as css/site.css, so another page takes
-   this look by reading this file instead; of those pages only one survey step has been looked at
-   in it, and the card page's own parts (connect/) are not in it yet. The projector reads
-   css/wall.css and is not touched by this file.
-   Layout as on the rest of the site: a plain navigation column on the left, one wide working area. */
+   Reads css/tokens.css. Read by every page a visitor is led to: the project page (index.html), the
+   wall (wall.html, website view), the card page (connect/), scenarios and about. The drawing is
+   js/hist.js. It styles the same class names as css/site.css, which the survey (not linked for
+   now) and Maks's review page still read. The projector reads css/wall.css and is not touched by
+   this file.
+   Layout: a plain navigation column on the left, one wide working area. The card page has no
+   navigation: one column, and the camera full screen. */
 @import url("tokens.css");
 
 * { box-sizing: border-box; }
@@ -181,13 +182,14 @@ button, input { font: inherit; color: inherit; }
 .info p { margin: 0 0 var(--s3) 28px; color: var(--ink); }
 
 /* ---- lists and tables (About, Scenarios) --------------------------------------------------------------- */
+:root { --cols4: minmax(0, 1.1fr) repeat(3, minmax(0, 1fr)); }      /* a title column and three of text: About, its table */
 .steps { counter-reset: r; list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--s3); max-width: var(--measure); }
 .steps li { counter-increment: r; display: grid; grid-template-columns: 40px 1fr; }
 .steps li::before { content: counter(r, decimal-leading-zero); font-family: var(--font-mono); font-size: var(--t-label); color: var(--ink-2); padding-top: .45em; }
 .plain-list { padding-left: 2ch; list-style: "\2013  "; max-width: var(--measure); }
 .plain-list li + li { margin-top: var(--s2); }
 .lens { max-width: var(--wide); border-top: var(--rule); }
-.lens__row { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; column-gap: var(--gutter); padding: var(--s3) 0; border-bottom: var(--hair); }
+.lens__row { display: grid; grid-template-columns: var(--cols4); column-gap: var(--gutter); padding: var(--s3) 0; border-bottom: var(--hair); }
 .lens__row--head { color: var(--ink-2); }
 .lens__row b { font-weight: var(--w-strong); }
 .lens__row--now { border-bottom: var(--rule); }
@@ -357,7 +359,7 @@ svg .h-hit { fill: transparent; cursor: pointer; outline: 0; }
 
 /* the cards themselves: an even grid, then one card large */
 .cardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 168px), 1fr)); gap: var(--s5) var(--s4); }
-.cardtile { display: flex; flex-direction: column; gap: var(--s2); padding: 0; border: 0; background: none; cursor: pointer; text-align: left; color: var(--ink-2); }
+.cardtile { display: flex; flex-direction: column; gap: var(--s2); padding: 0; border: 0; background: none; cursor: pointer; text-align: left; color: var(--ink-2); text-decoration: none; }
 .cardtile .one { aspect-ratio: 480 / 677; padding: var(--s4) var(--s3); background: var(--surface); --ground: var(--surface); outline: 1px solid var(--line); outline-offset: -1px; }
 .cardtile:hover { color: var(--ink); }
 .cardtile:hover .one { outline-color: var(--ink); }
@@ -378,13 +380,91 @@ dialog.card::backdrop { background: var(--scrim); }
 .words li { border-top: var(--hair); padding-top: var(--s3); }
 .words q { quotes: "\201C" "\201D"; }
 
+/* =====================================================================================================
+   The project page (index.html): the cards people made, in one row that scrolls sideways
+   ===================================================================================================== */
+.main > .sec--bleed { max-width: none; }
+.strip {
+  display: grid; grid-auto-flow: column; grid-auto-columns: clamp(132px, 13vw, 176px); gap: var(--s4);
+  /* runs to the window's right edge; the 6px keep a tile's focus ring from being cut */
+  margin: -6px calc(-1 * var(--page)) 0 -6px; padding: 6px var(--page) var(--s4) 6px;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-left: 6px;
+  scrollbar-width: thin; scrollbar-color: var(--ink-3) transparent;
+}
+.strip > * { scroll-snap-align: start; }
+/* the row's last tile: the way to every card */
+.strip__all { align-self: start; aspect-ratio: 480 / 677; display: flex; flex-direction: column; justify-content: space-between; padding: var(--s3); border: var(--hair); color: var(--ink-2); text-decoration: none; }
+.strip__all:hover { color: var(--ink); border-color: var(--ink); }
+.strip__all b { font-family: var(--font-sans); font-weight: 400; font-size: var(--t-title); line-height: 1; color: var(--ink); }
+
+/* =====================================================================================================
+   Scenarios (scenarios.html): five ready-made predictions, each a card with its name
+   ===================================================================================================== */
+.scen { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 190px), 1fr)); gap: var(--s6) var(--s4); align-items: start; }
+.cardtile--titled { gap: var(--s3); }
+.cardtile__head { display: flex; flex-direction: column; gap: var(--s1); }
+.cardtile__title { color: var(--ink); font-size: var(--t-lead); line-height: 1.2; letter-spacing: var(--track-title); text-wrap: balance; }
+
+/* =====================================================================================================
+   About (about.html), and the project page's "How it goes": a part's title beside its text. Four
+   columns, the same as the table's, so text and table start on one edge.
+   ===================================================================================================== */
+.part { display: grid; grid-template-columns: var(--cols4); gap: var(--s5) var(--gutter); align-items: start; }
+.part__title { grid-column: 1; }
+.part__body { grid-column: 2 / -1; }
+.part__wide { grid-column: 1 / -1; }
+.part__title .kicker { display: block; margin-bottom: var(--s2); }
+.part__body.stack { gap: var(--s4); }
+
+/* =====================================================================================================
+   The card page (connect/; js/connect.js): the camera first, full screen, then one column
+   ===================================================================================================== */
+/* over the camera the page is dark in both themes */
+.scan {
+  position: fixed; inset: 0; z-index: 5; max-width: none;      /* the whole window, past the working area's width */
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center;
+  background: #000; color: var(--ink);
+  --ink: #f1ede4; --ink-2: #cdc9bf; --ink-3: #96928a; --bg: #10100e;
+}
+.scan video { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; }
+.scan__top, .scan__bottom { position: relative; z-index: 2; width: 100%; }
+.scan__top { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4) var(--s5) var(--s3); }
+.scan__bar { display: flex; justify-content: space-between; align-items: baseline; gap: var(--gutter); }
+.scan__bar .brand { font-size: var(--t-small); color: var(--ink-2); }
+.scan__say { font-size: var(--t-lead); line-height: 1.3; max-width: 22em; text-wrap: balance; }
+.scan__mid { position: relative; z-index: 1; width: 100%; min-height: 0; display: grid; place-items: center; }
+/* the outline of a card (105 x 148.5 mm), as large as the room between the text and the button
+   allows; everything outside it is dimmed. js/cardreader.js reads where it sat over the picture. */
+.scan__card {
+  --w: min(86vw, calc((100vh - 330px) * .7071)); width: var(--w); height: calc(var(--w) * 1.4143);
+  border: 2px dashed var(--ink); box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .58); pointer-events: none;
+}
+@supports (width: 1cqw) {
+  .scan__mid { container-type: size; }
+  .scan__card { --w: min(88cqw, calc(94cqh * .7071)); }
+}
+.scan__bottom { display: flex; flex-direction: column; align-items: center; gap: var(--s1); max-width: 520px; padding: var(--s3) var(--s5) max(var(--s4), env(safe-area-inset-bottom)); text-align: center; }
+.scan__bottom .btn { width: 100%; }
+.scan__bottom .linkbtn { min-height: var(--tap); }
+.photo-in { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+/* the key: the colour of each sticker. The one place the site names a sticker colour, and only
+   for the card's holder, on their own phone. */
+.colourrow { padding-top: var(--s4); border-top: var(--hair); }
+.swatches { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.swatch { position: relative; width: var(--tap); height: var(--tap); padding: 0; border-radius: 50%; background: var(--c); border: 1px solid var(--line); cursor: pointer; }
+.swatch[aria-checked="true"] { outline: 2px solid var(--ink); outline-offset: 4px; }
+.swatch:focus-visible { outline: 2px dashed var(--ink); outline-offset: 4px; }
+.chiprow { display: flex; gap: var(--s5); align-items: center; font-size: var(--t-small); color: var(--ink-2); }
+.chiprow span { display: inline-flex; align-items: center; gap: var(--s2); }
+.colourdot { flex: none; display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--c); border: 1px solid var(--line); }
+
 /* ---- phone: navigation on top, everything in one column ------------------------------------------------ */
 @media (max-width: 860px) {
   body { display: block; }
   .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0 var(--s4); padding: var(--s3) var(--s4) var(--s1); border-right: 0; border-bottom: var(--hair); }
   .brand { order: -2; margin-right: auto; }
   .theme { order: -1; margin: -8px -14px -8px auto; }
-  /* the five sections in one line: only the page you are on keeps its dot */
+  /* the sections in one line: only the page you are on keeps its dot */
   .side nav { flex-basis: 100%; flex-direction: row; gap: 0 14px; font-size: var(--t-small); overflow-x: auto; scrollbar-width: none; }
   .side nav::-webkit-scrollbar { display: none; }
   .side nav a { gap: var(--s2); white-space: nowrap; }
@@ -408,6 +488,9 @@ dialog.card::backdrop { background: var(--scrim); }
   .spot__item .btn { width: 100%; }
   .cardview { gap: var(--s5); }
   .headrow { padding-top: 0; }
+  .strip { grid-auto-columns: 132px; gap: var(--s3); margin-right: calc(-1 * var(--s4)); padding-right: var(--s4); }
+  .part { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+  .part__title, .part__body, .part__wide { grid-column: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

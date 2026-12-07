@@ -4,14 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Connect your card · talking.systems</title>
-<meta name="description" content="Holding a card from the Prediction Booth? Copy its dots and tell the colours of your stickers to open it: the comments on it, and whether it started a conversation. No names.">
+<meta name="description" content="Holding a card from the Prediction Booth? Scan it, or copy its dots and tell the colours of your stickers, to open it: the comments on it, and whether it started a conversation. No names.">
 <meta name="color-scheme" content="dark light">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23111'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23f4f2ee'/%3E%3C/svg%3E">
 <script>try { if (localStorage.getItem("prediction-booth-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}</script>
-<link rel="stylesheet" href="../prediction/css/site.css">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../prediction/fonts/geist-latin-wght.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../prediction/fonts/geist-mono-latin-wght.woff2">
+<link rel="stylesheet" href="../prediction/css/site-next.css">
 </head>
-<!-- The card page (7 Dec): the QR code on every card opens it. The script is prediction/js/connect.js. -->
+<!-- The card page (7 Dec): the QR code on every card opens it. It opens on the camera, full screen,
+     with one button; tapping the dots is the way round it. The script is prediction/js/connect.js. -->
 <body class="solo">
 <main class="main" id="screen">
   <noscript><p>This page needs JavaScript to open your card.</p></noscript>

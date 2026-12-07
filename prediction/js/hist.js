@@ -1,5 +1,6 @@
-// The website's wall as histogram-like shapes (7 Dec 2026). Used by js/wallsite.js; the projector
-// (js/wall.js) and the other pages still draw piles of dots (js/piles.js, js/rows.js).
+// The website's drawing (7 Dec 2026): the wall as histogram-like shapes (js/wallsite.js), and one
+// card as its dots (the wall's cards, the project page's row of cards, scenarios, the card page).
+// The projector (js/wall.js) and the survey still draw piles of dots (js/piles.js, js/rows.js).
 // One row per question: its two end labels at the ends of the axis, five steps on the line, and
 // the room's answers as two mirrored stacks: the prediction above the line, today below it, the
 // same sides as on the projector.
@@ -325,7 +326,9 @@ export function cardRows(card, o = {}) {
       it.append(text);
       return it;
     };
-    key.append(mark(10, "h-own-today", "Today"), mark(6.2, "h-key-dot", "Prediction"));
+    // a ready-made scenario has a prediction and no "today": its key names the one mark it has
+    if (card.today?.some(v => ok(v, B.steps))) key.append(mark(10, "h-own-today", "Today"));
+    key.append(mark(6.2, "h-key-dot", "Prediction"));
     box.append(key);
     if (shared) box.append(ends(axes[0].l, axes[0].r));
   }

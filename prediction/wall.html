@@ -11,9 +11,8 @@
      The website (talking.systems/prediction/wall.html): the wall in the site's frame, then the cards
        themselves (each drawn from its dots; no photos, no sticker colours). Cards: Rotterdam (cards/rotterdam.json), the booth
        (cards/thingscon.json) and, once the talk server is connected, the online answers. js/wallsite.js.
-       Since 7 Dec in its own look, the first page of the site to take it: one block per card stacked
-       on the five steps (js/hist.js), Geist and Geist Mono (fonts/), css/tokens.css and
-       css/site-next.css. Every other page still reads css/site.css.
+       One block per card stacked on the five steps (js/hist.js), Geist and Geist Mono (fonts/),
+       css/tokens.css and css/site-next.css, as the site's other pages. ?card=<id> opens one card.
      The projector at the booth (one screen, no scrolling, live from the card reader): opened from
        the wall server on port 4430 (python3 -m http.server 4430 --bind 127.0.0.1, from the repo), or
        anywhere with ?booth or any projector option. js/wall.js. Its options:
@@ -92,7 +91,6 @@
 <aside class="side">
   <a class="brand" href="../">talking.systems</a>
   <nav aria-label="Sections">
-    <a href="survey.html">Survey</a>
     <a href="wall.html" aria-current="page">Wall</a>
     <a href="../connect/">Connect</a>
     <a href="scenarios.html">Scenarios</a>
@@ -115,7 +113,7 @@
       <div id="key"></div>
       <div id="field"></div>
     </div>
-    <p class="muted read">The same wall as the one projected at the booth: every card that was scanned there, and every card added on this site. <a href="survey.html">Add yours</a>.</p>
+    <p class="muted read">The same wall as the one projected at the booth: every card that was scanned there, and every card added on this site.</p>
   </section>
 
   <section class="sec stack" id="cards" aria-labelledby="cards-h">

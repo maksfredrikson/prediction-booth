@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>talking.systems</title>
-<meta name="description" content="Where is technology taking the Netherlands? Answer four questions, or tell whether your Prediction Booth card started a conversation. Every card on one wall.">
+<meta name="description" content="Where is technology taking the Netherlands? Every Prediction Booth card on one wall. Holding a card? Open it here and tell whether it started a conversation.">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23111'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23f4f2ee'/%3E%3C/svg%3E">
 <script>
@@ -12,16 +12,20 @@
   if (location.hash === "#explore" || location.hash === "#data") location.replace("prediction/wall.html" + location.search);
   try { if (localStorage.getItem("prediction-booth-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}
 </script>
-<link rel="stylesheet" href="prediction/css/site.css">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="prediction/fonts/geist-latin-wght.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="prediction/fonts/geist-mono-latin-wght.woff2">
+<link rel="stylesheet" href="prediction/css/site-next.css">
 </head>
-<!-- The project page: talking.systems, the address printed on every card. One spot for the two
-     things a visitor comes to do (Maks, 7 Dec: "Start survey" or "Connect your card", the card page at connect/), then the wall with
-     every card, then how the loop goes from the paper card to this site. -->
+<!-- The project page: talking.systems, the address printed on every card. The question, the one
+     thing a visitor with a card comes to do ("Connect your card", the card page at connect/), then
+     the cards people made in one row that scrolls sideways (each drawn from its dots, as at the end
+     of the wall page; a card opens on the wall), then how the loop goes from the paper card to this
+     site. The survey is not linked for now (Maks, 7 Dec: "Remove survey for now"); its page is
+     still at prediction/survey.html. -->
 <body>
 <aside class="side">
   <a class="brand" href="./" aria-current="page">talking.systems</a>
   <nav aria-label="Sections">
-    <a href="prediction/survey.html">Survey</a>
     <a href="prediction/wall.html">Wall</a>
     <a href="connect/">Connect</a>
     <a href="prediction/scenarios.html">Scenarios</a>
@@ -31,62 +35,76 @@
 </aside>
 
 <main class="main">
-  <section class="sec stack" aria-labelledby="hero-h">
+  <section class="stack stack--l" aria-labelledby="hero-h">
     <div class="head">
       <div class="kicker">Prediction Booth · ThingsCon, Amsterdam, 11 Dec 2026</div>
-      <h1 class="big" id="hero-h" data-line>Where is technology taking the Netherlands?</h1>
+      <h1 class="display" id="hero-h" data-line>Where is technology taking the Netherlands?</h1>
     </div>
     <p class="lead">Four questions on a paper card: where the country is today, and where you think it is going. A big sticker for today, a small one for where it is going. Every card joins the wall.</p>
-    <div class="spot">
-      <a class="spot__item" href="prediction/survey.html">
-        <span class="btn">Start survey</span>
-        <span class="muted">No card? Answer the four questions on screen. About two minutes, no name. Your card joins the wall as an online card.</span>
-      </a>
-      <a class="spot__item" href="connect/">
-        <span class="btn btn--plain">Connect your card</span>
-        <span class="muted">Holding a card from the booth? Tap its dots, then the colours of your stickers, to open it here: the comments on it, and whether it started a conversation. No names.</span>
-      </a>
+    <div class="stack stack--s">
+      <div class="actions">
+        <a class="btn" href="connect/">Connect your card</a>
+        <a class="btn btn--plain" href="prediction/wall.html">Open the wall</a>
+      </div>
+      <p class="muted small read">Holding a card from the booth? Scan it to open it here: the comments on it, and whether it started a conversation. No names.</p>
     </div>
   </section>
 
-  <section class="sec stack stack--l" aria-labelledby="wall-h">
+  <section class="sec sec--bleed stack" aria-labelledby="wall-h">
     <div class="stack stack--s">
       <div class="kicker">The wall</div>
-      <h2 class="big big--s" id="wall-h">Every card so far</h2>
+      <h2 class="mid" id="wall-h">Every card so far</h2>
       <p class="detail" id="detail" aria-live="polite"></p>
     </div>
-    <div id="field"></div>
-    <div id="key"></div>
-    <p><a class="linkbtn" href="prediction/wall.html">Open the wall</a> &nbsp; <a class="linkbtn" href="prediction/wall.html#cards">The cards themselves</a></p>
+    <!-- filled by the script below: one tile per card, the newest first, then the way to all of them -->
+    <div class="strip" id="strip" role="group" aria-label="The cards, newest first. Scrolls sideways."></div>
   </section>
 
-  <section class="sec stack" aria-labelledby="loop-h">
-    <div class="stack stack--s">
+  <section class="sec part" aria-labelledby="loop-h">
+    <div class="part__title">
       <div class="kicker">How it goes</div>
       <h2 class="mid" id="loop-h">From a paper card to this wall, and back to a conversation</h2>
     </div>
-    <ol class="steps">
-      <li>At the booth you answer on a paper card with stickers: a big one for where the country is today, a small one for where it is going.</li>
-      <li>The card is scanned on the spot and joins the wall projected in the room. The wall shows where your stickers went, never which colours you picked: the colours are your key.</li>
-      <li>You take the card with you. It says talking.systems.</li>
-      <li>Come back here and connect your card: read the comments on it, and say if it started a conversation. If you moved a sticker afterwards, the wall shows where it went.</li>
-      <li>Not at the booth? Start the survey: your card joins the same wall as an online card.</li>
-    </ol>
-    <p><a class="linkbtn" href="prediction/about.html">About the research</a></p>
+    <div class="stack part__body">
+      <ol class="steps">
+        <li>At the booth you answer on a paper card with stickers: a big one for where the country is today, a small one for where it is going.</li>
+        <li>The card is scanned on the spot and joins the wall projected in the room. The wall shows where your stickers went, never which colours you picked: the colours are your key.</li>
+        <li>You take the card with you. It says talking.systems.</li>
+        <li>Come back here and connect your card: read the comments on it, and say if it started a conversation. If you moved a sticker afterwards, the wall shows where it went.</li>
+      </ol>
+      <p><a class="linkbtn" href="prediction/about.html">About the research</a></p>
+    </div>
   </section>
 </main>
 
 <script type="module" src="prediction/js/chrome.js"></script>
 <script type="module">
-  import { PLACES, talk, loadCards, detail } from "./prediction/js/cards.js";
-  import { rows, key } from "./prediction/js/rows.js";
+  import { PLACES, talk, loadCards, detail, label, count } from "./prediction/js/cards.js";
+  import { cardRows } from "./prediction/js/hist.js";
   const $ = id => document.getElementById(id);
+  const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const SHOWN = 24;       // the row holds this many cards; its last tile leads to all of them
   loadCards().then(() => {
-    const all = PLACES[0];
+    const all = PLACES[0], strip = $("strip");
     $("detail").textContent = detail(all);
-    if (!all.cards.length) { $("field").textContent = "No cards yet."; return; }
-    $("field").replaceChildren(rows(all.cards, { feelNote: all.cards.some(c => c.feel) ? "" : "not asked on these cards: they asked the years", moved: talk.moved, nowOf: talk.nowOf }));
-    $("key").replaceChildren(key({ online: all.cards.some(c => c.source === "online"), moved: all.cards.some(c => talk.moved.has(c.id)) }));
+    if (!all.cards.length) { strip.replaceWith(make("p", "muted", "No cards yet.")); return; }
+    // the newest first: the cards scanned at the booth and the online ones carry their time, the pilot's do not
+    const at = c => Date.parse(c.at) || 0;
+    const cards = all.cards.map((c, i) => [c, i]).sort((a, b) => at(b[0]) - at(a[0]) || a[1] - b[1]).map(x => x[0]);
+    cards.slice(0, SHOWN).forEach(c => {
+      const a = make("a", "cardtile");
+      a.href = "prediction/wall.html?card=" + encodeURIComponent(c.id) + "#cards";
+      // after a conversation: rings on the card's dots, and where they are now (as on the wall)
+      a.append(cardRows(c, { small: true, ...(talk.moved.has(c.id) ? { moved: true, now: talk.nowOf.get(c.id) } : {}) }),
+        make("span", "cardtile__label", label(c)));
+      a.setAttribute("aria-label", "Open card: " + label(c));
+      strip.append(a);
+    });
+    const more = make("a", "strip__all label");
+    more.href = "prediction/wall.html#cards";
+    more.append(make("span", "", "All " + count(all.cards.length)), make("b", "", "→"));
+    more.setAttribute("aria-label", "All " + count(all.cards.length) + " on the wall");
+    strip.append(more);
   });
 </script>
 </body>

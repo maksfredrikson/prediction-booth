@@ -9,11 +9,10 @@
 import { compose, titleOf } from "./compose.js";
 import { el } from "./dots.js";
 import { distribution, cardRows, keyline, ownCards } from "./hist.js";
-import { PLACES, talk, loadCards, detail } from "./cards.js";
+import { PLACES, talk, loadCards, detail, label } from "./cards.js";
 import { API } from "../talk/config.js";
 
 const $ = id => document.getElementById(id);
-const pad3 = n => String(n).padStart(3, "0");
 const P0 = new URLSearchParams(location.search);
 // ?mine=<id>: the card just added on this device (from the end of the survey). Its two dots sit on
 // every line, and pulse for a few seconds.
@@ -88,9 +87,6 @@ function grid(P) {
 }
 // after a conversation: rings on the card's dots, and where they are now (connect/, /talk/summary)
 const after = c => (talk.moved.has(c.id) ? { moved: true, now: talk.nowOf.get(c.id) } : {});
-const label = c => (c.source === "rotterdam" ? "Rotterdam " + c.no
-  : c.source === "online" ? "Online " + pad3(c.no || 0)
-  : "Amsterdam " + pad3(c.no || 0));
 
 // ---- one card: the dots as read, the text the booth makes of them, and a comment --------
 const dialog = $("card");
@@ -130,7 +126,12 @@ function open(c) {
 }
 dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
 
-loadCards([...mine][0]).then(show);
+loadCards([...mine][0]).then(() => {
+  show();
+  // ?card=<id>: one card opened from elsewhere (the project page's row of cards), over the cards themselves
+  const want = P0.get("card"), c = want && PLACES[0].cards.find(x => x.id === want);
+  if (c) { $("cards").scrollIntoView(); open(c); }
+});
 
 // ---- a comment for whoever filled in the card: held until Maks approves it (review.html), then
 // only the card's holder reads it (connect/); the card here shows how many there are

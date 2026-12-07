@@ -11,8 +11,9 @@
    same set turned to paper, for daylight and for sitting beside the printed card.
    Typeface: Geist with Geist Mono (Maks, 7 Dec 2026), served from fonts/. See fonts/README.md.
 
-   In use on the website's wall only so far (wall.html, website view). Every other page still reads
-   css/site.css; the projector reads css/wall.css. */
+   Read by every page a visitor is led to (the project page, the wall's website view, connect/,
+   scenarios, about). The survey and the review page still read css/site.css; the projector reads
+   css/wall.css. */
 
 /* ---- typefaces: self-hosted, no request leaves the site ------------------------------------ */
 @font-face { font-family: "Geist"; src: url("../fonts/geist-latin-wght.woff2") format("woff2"); font-weight: 300 700; font-style: normal; font-display: swap; }
