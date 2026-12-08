@@ -18,7 +18,7 @@ export const PLACES = [
   { k: "booth", name: "Amsterdam", cards: [], what: "ThingsCon, Amsterdam, 11 Dec 2026, scanned at the booth" },
   { k: "online", name: "Online", cards: [], what: "Online, answered on this site" }
 ];
-export const talk = { withheld: 0, moved: new Set(), nowOf: new Map(), conversations: 0, words: [], live: false };
+export const talk = { withheld: 0, moved: new Set(), nowOf: new Map(), conversations: 0, words: [], live: false, links: [] };
 
 const json = async (url, opt) => { const r = await fetch(url, opt); if (!r.ok) throw new Error(r.status); return r.json(); };
 const okCard = c => c && Array.isArray(c.today) && Array.isArray(c.prediction) && !c.deleted;
@@ -42,6 +42,8 @@ export async function loadCards(bust) {
       PLACES[2].cards = [...PLACES[2].cards.filter(c => !ids.has(c.id)), ...live.filter(c => c.source === "booth")];
       PLACES[3].cards = live.filter(c => c.source === "online");
       talk.withheld = Number.isInteger(d.withheld) ? d.withheld : 0;
+      // cards linked on connect/ (8 Dec): [[id, id]]
+      talk.links = (d.links || []).filter(l => l && l.a && l.b).map(l => [l.a, l.b]);
       // approved comments on the pilot cards (the others carry their count themselves)
       for (const c of PLACES[1].cards) c.comments = Number(d.comments?.[c.id]) || 0;
     } catch (e) { /* the server is down: the files still show */ }

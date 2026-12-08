@@ -199,6 +199,24 @@ function drawRow(svg, row, g) {
   lane(up, -1);
   if (down) lane(down, 1);
 
+  // cards linked on connect/ (8 Dec): a light arc on the line between where the two cards' small
+  // stickers sit (the prediction; the feeling on its row), in the air between the line and the
+  // stacks. One arc per pair of steps, thicker the more pairs share it; none where two linked cards
+  // agree.
+  if (g.links.length) {
+    const lk = S("g", { class: "h-links" }, svg), seen = new Map();
+    for (const [a, b] of g.links) {
+      const p = marksOf(g.byId.get(a), row, g.F).pred, q = marksOf(g.byId.get(b), row, g.F).pred;
+      if (!ok(p, n) || !ok(q, n) || p === q) continue;
+      const k = Math.min(p, q) + "-" + Math.max(p, q);
+      seen.set(k, (seen.get(k) || 0) + 1);
+    }
+    for (const [k, count] of seen) {
+      const [p, q] = k.split("-").map(Number), x1 = X(p), x2 = X(q), h = gap - 5;
+      S("path", { d: `M${x1} ${y0 - 5} Q${(x1 + x2) / 2} ${y0 - 5 - 2 * h} ${x2} ${y0 - 5}`, class: "h-link", style: `stroke-width:${Math.min(4, 1 + (count - 1) * 0.5)}` }, lk);
+    }
+  }
+
   // the visitor's own cards: their two dots on the line; one just added pulses for a few seconds
   for (const c of g.mine) own(S("g", { class: "h-mine" + (g.fresh.has(c.id) ? " is-new" : "") }, svg), X, y0, marksOf(c, row, g.F), n, { rT: 11, rP: 6.8 });
 
@@ -256,6 +274,9 @@ export function distribution(cards, o = {}) {
   const B = o.B || BOOTH;
   const sum = summarise(cards, B);
   const mine = ownCards(cards, o.mine), fresh = o.fresh || new Set();
+  // o.links: [[id, id]], cards linked on connect/; only pairs whose two cards are both shown
+  const byId = new Map(cards.map(c => [c.id, c]));
+  const links = (o.links || []).filter(([a, b]) => byId.has(a) && byId.has(b));
   const box = H("div", "dist");
   const draws = [];
   let hinted = false;
@@ -288,7 +309,7 @@ export function distribution(cards, o = {}) {
     show(0);
     if (speaks) svg.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") show(0); });
     // pointing shows a step; a tap shows it too, and a second tap on the same step puts it away
-    const g = { most: sum.most, mine, fresh, F: B.feel, onStep: speaks ? (r, s, tap) => show(tap && shown === s ? 0 : s) : null };
+    const g = { most: sum.most, mine, fresh, F: B.feel, links, byId, onStep: speaks ? (r, s, tap) => show(tap && shown === s ? 0 : s) : null };
     draws.push(() => drawRow(svg, row, g));
   });
   let w = 0;

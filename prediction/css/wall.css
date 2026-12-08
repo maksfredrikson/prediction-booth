@@ -56,6 +56,7 @@ svg .step { fill: var(--bg); stroke: var(--ink); stroke-width: 2; }
 svg .steplabel { fill: var(--muted); font-family: var(--font); font-size: 20px; text-anchor: middle; }
 svg .today { fill: url(#ht); stroke: var(--ink); stroke-width: 2; }
 svg .pred { fill: var(--ink); }
+svg .linkline { stroke: var(--ink); stroke-opacity: .3; stroke-width: 1.5; }
 /* a dot in the colour of the visitor's own sticker; a thin ring of background keeps stacked dots apart */
 svg .sticker { stroke: var(--bg); stroke-width: 3; }
 :root[data-theme="light"] svg .sticker { stroke: var(--ink); stroke-width: 1.5; }

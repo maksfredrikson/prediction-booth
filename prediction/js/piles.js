@@ -8,7 +8,9 @@
 // each takes the free place nearest the point along a jittered spiral seeded by the card's id, so a
 // card keeps its place as others arrive. A thick arrow behind the dots runs from the room's average
 // today to its average prediction. After a conversation (the talk page), a card's moved dots get a
-// ring, and a dotted line runs to where the card has them now.
+// ring, and a dotted line runs to where the card has them now. Two cards linked on connect/ (8 Dec:
+// their holders met and scanned each other's card) get a thin, faint line between their small dots,
+// behind every dot, so the piles stay readable.
 import { BOOTH as B } from "./content.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -97,6 +99,7 @@ function nowMark(svg, was, x) {
 //   arrow: false, or a scale for the arrow (1 = the wall's size in its 200-unit rows) and
 //   optionally its stroke width; colours: false draws every dot in ink;
 //   fresh, moved: Sets of card ids (pulse; ring); nowOf: Map card id -> {today, prediction, feel};
+//   links: [[card id, card id]] (a faint line between the two cards' small dots);
 //   place: optional (list, step, dir, r, kind) -> [{c, x, y, r}] to stack instead of pile (?dots=stack).
 function base(svg, g, n) {
   svg.replaceChildren();
@@ -109,6 +112,8 @@ function base(svg, g, n) {
 export function question(svg, cards, qi, g) {
   const n = B.steps, fresh = g.fresh || new Set(), moved = g.moved || new Set(), nowOf = g.nowOf || new Map();
   const shift = base(svg, g, n);
+  const lk = S("g", { class: "links" }, svg);          // behind the stickers
+  const pos = new Map();
   const up = Array.from({ length: n }, () => []), down = Array.from({ length: n }, () => []);
   for (const c of cards) {
     if (ok(c.today?.[qi], n)) up[c.today[qi] - 1].push(c);
@@ -122,11 +127,13 @@ export function question(svg, cards, qi, g) {
     spots.forEach(({ c, x, y, r: rr }) => {
       const colour = g.colours === false ? null : tint(c, kind, qi);
       dot(svg, x, y, rr, colour, baseCls, fresh.has(c.id));
+      if (kind === "prediction") pos.set(c.id, { x, y });
       if (moved.has(c.id)) { ring(svg, x, y, rr); at.set(c.id + kind, { x, y, r: rr, colour, base: baseCls }); }
     });
   });
   go(up, 1, g.r, "today", "today");
   go(down, -1, g.rP, "prediction", "pred");
+  links(lk, g.links, pos);
   for (const c of cards) for (const kind of ["today", "prediction"]) {
     const was = at.get(c.id + kind), v = nowOf.get(c.id)?.[kind]?.[qi];
     if (was && ok(v, n) && v !== c[kind][qi]) nowMark(svg, was, g.X(v));
@@ -150,6 +157,8 @@ export function question(svg, cards, qi, g) {
 export function feeling(svg, cards, g) {
   const n = FEEL.stops, fresh = g.fresh || new Set(), moved = g.moved || new Set(), nowOf = g.nowOf || new Map();
   base(svg, g, n);
+  const lk = S("g", { class: "links" }, svg);
+  const pos = new Map();
   const by = Array.from({ length: n }, () => []);
   cards.forEach(c => { const f = feelOf(c); if (f) by[f - 1].push(c); });
   by.forEach((l, s) => {
@@ -159,6 +168,7 @@ export function feeling(svg, cards, g) {
       const colour = g.colours === false ? null : tint(c, "feel");
       if (g.mark) g.mark(svg, { cx: x, cy: y, rad: r }, c, colour, fresh.has(c.id));
       else dot(svg, x, y, r, colour, "pred", fresh.has(c.id));
+      pos.set(c.id, { x, y });
       if (moved.has(c.id)) {
         ring(svg, x, y, r);
         const v = nowOf.get(c.id)?.feel;
@@ -166,5 +176,12 @@ export function feeling(svg, cards, g) {
       }
     });
   });
+  links(lk, g.links, pos);
   return by;
+}
+function links(lk, list, pos) {
+  for (const [a, b] of list || []) {
+    const p = pos.get(a), q = pos.get(b);
+    if (p && q) S("line", { x1: p.x, y1: p.y, x2: q.x, y2: q.y, class: "linkline" }, lk);
+  }
 }

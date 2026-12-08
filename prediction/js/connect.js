@@ -22,6 +22,13 @@
 //   5 wrong tries lock the card for a while (30 min, then longer).
 //   3. Their card opens: its dots, their wish, the comments approved on it (GET /talk/mine), and
 //      "Did this card start a conversation?" (POST /talk/reply, linked to the card by its token).
+//   4. Another card (8 Dec, Maks: "Scan your card to see it. Scan someone else's to connect."): a
+//      phone that holds card A and reads card B (scan, taps, or the code B's holder shows on screen,
+//      read with any phone camera) never opens B and never shows B's comments: it links A and B
+//      (POST /talk/link). Then the two cards side by side, the question they differ on most as a
+//      way in, and after the talk "Did it move anything?": the dot the holder would move, or "No,
+//      same" (POST /talk/link/move). The wall draws a line between linked cards. A phone without a
+//      card that opens a code connects its own card first; the link completes after that.
 // The token stays on this phone (localStorage) until "Forget this card". No names, no photo sent.
 // ?mockscan=ok|unsure|fail|noanchor stands in for the reader when testing (the local test card t-001);
 // with it the page opens without the camera, on the plain page a refused camera gets.
@@ -30,9 +37,12 @@ import { el } from "./dots.js";
 import { cardRows } from "./hist.js";
 import { createScale } from "./scale.js";
 import { API } from "../talk/config.js";
+import { FEELCOL } from "./piles.js";
+import { svg as qrSvg } from "./qr.js";
 
 const KEY = "talking-systems-card";                    // {token, card, now}: the card opened on this phone
 const REPLIES = "prediction-booth-talk-replies";       // reply ids, so a reply can be deleted (as before)
+const PENDING = "talking-systems-pending-link";        // {code, at}: a code opened before this phone had a card
 const COLOURS = [["red", "Red", "#e8483b"], ["yellow", "Yellow", "#f4c22f"], ["green", "Green", "#3cae5c"],
   ["blue", "Blue", "#3b80db"], ["pink", "Pink", "#f07db3"], ["white", "White", "#f3efe6"]];
 const TALK = [["none", "No"], ["one", "One"], ["several", "Several"]];
@@ -46,6 +56,7 @@ let dots = blank();
 let big = [null, null, null, null], small = null;
 let read = null;        // what the scan read: {today, prediction, feel, big, small, unsure[]}
 let via = "tap";        // "scan" when the colours sent are the scan's
+let target = "own";     // "other": the card being read is someone else's, to link with (never to open)
 let reply = { talk: null, who: null, moved: null, about: "" };
 
 // ---- small builders (as in the survey and the old talk page) ---------------------------
@@ -106,13 +117,34 @@ async function call(method, path, body, token) {
   return { status: r.status, ok: r.ok, j: j || {} };
 }
 const label = c => (/^test-/.test(c.id || "") ? "Test card " + (c.no ?? "") : "Amsterdam " + String(c.no ?? "").padStart(3, "0"));
+const theirs = () => target === "other";
+const pending = {
+  get() { try { const v = JSON.parse(localStorage.getItem(PENDING) || "null"); return v && typeof v.code === "string" && Date.now() - v.at < 20 * 60000 ? v : null; } catch (e) { return null; } },
+  set(code) { try { localStorage.setItem(PENDING, JSON.stringify({ code, at: Date.now() })); } catch (e) {} },
+  drop() { try { localStorage.removeItem(PENDING); } catch (e) {} }
+};
 
 // ---- 1. the page opens on the camera; a phone that remembers a card opens that card ---------
 function start() {
+  // a code shown on another phone (Show my code): connect/#with=<code>. The hash never reaches a server.
+  const m = location.hash.match(/^#with=([\w-]{6,20})$/);
+  if (m) { pending.set(m[1]); history.replaceState(null, "", location.pathname + location.search); }
   const s = saved.get();
-  if (s) return mine();
+  target = "own";
+  if (s) return pending.get() ? linkWith({ code: pending.get().code }) : mine();
   dots = blank(); big = [null, null, null, null]; small = null; read = null; via = "tap";
+  if (pending.get()) return codeFirst();
   scan();
+}
+
+// someone showed this phone their code, but this phone holds no card yet
+function codeFirst() {
+  mount(head("Connect", "First, your own card"),
+    el("p", "lead", "Someone showed you their card's code. Scan your own card first; then the two cards are linked."),
+    el("p", "muted", "They won't see your comments, and you won't see theirs."),
+    actions(button("Scan my card", "btn", scan)),
+    actions(button("Can't scan? Tap your dots instead", "linkbtn", () => copy())),
+    actions(button("Not now", "linkbtn", () => { pending.drop(); scan(); })));
 }
 
 // ---- 1b. scan: the camera, an outline, one picture; the reader runs here ----------------------
@@ -174,9 +206,11 @@ async function scan() {
   const brand = el("a", "brand", "talking.systems");
   brand.href = "../";
   const bar = el("div", "scan__bar");
-  bar.append(brand, el("h1", "label", "Connect your card"));
+  bar.append(brand, el("h1", "label", theirs() ? "Connect with their card" : "Connect your card"));
   const top = el("div", "scan__top");
-  top.append(bar, el("p", "scan__say", "Lay the card flat in good light and fill the outline with it."));
+  top.append(bar, el("p", "scan__say", theirs()
+    ? "Scan their card to link it with yours. You won't see their comments."
+    : "Scan your card to see it. Scan someone else's to connect."));
   const shoot = button("Starting the camera…", "btn", async () => {
     if (!video.videoWidth) return;
     shoot.disabled = true;
@@ -193,8 +227,9 @@ async function scan() {
   video.addEventListener("loadedmetadata", () => { shoot.disabled = false; shoot.textContent = "Scan"; });
   const bottom = el("div", "scan__bottom");
   bottom.append(shoot,
-    button("Can't scan? Tap your dots instead", "linkbtn", () => copy()),
-    el("p", "note", API ? "No names. The picture stays on this phone." : "This page works on talking.systems. Here it is not connected, so nothing is sent."));
+    button(theirs() ? "Can't scan? Tap their dots instead" : "Can't scan? Tap your dots instead", "linkbtn", () => copy()),
+    theirs() ? button("Back to my card", "linkbtn", mine) : null,
+    el("p", "note", (API ? "Fill the outline with the card, flat, in good light. Scanning is experimental. " : "This page works on talking.systems. Here it is not connected, so nothing is sent. ") + "No names. The picture stays on this phone."));
   view.append(video, top, mid, bottom);
   screen.textContent = "";
   screen.append(view);
@@ -225,15 +260,18 @@ function noCamera() {
     } catch (e) { copy("The picture could not be opened. Tap your dots instead."); }
   });
   mount(
-    head("Your card", "Connect your card"),
-    el("p", "lead", "Scan your card to open it here. The colours of your stickers are your key: the wall shows where your stickers went, never which colours you picked."),
-    el("p", "muted", "No names. The picture stays on this phone. Then you see your card, the comments people left on it, and you can say if it started a conversation."),
+    theirs() ? head("Connect", "Connect with their card") : head("Your card", "Connect your card"),
+    theirs()
+      ? el("p", "lead", "Take a picture of their card to link it with yours. You won't see their comments, and they won't see yours.")
+      : el("p", "lead", "Scan your card to see it. Scan someone else's to connect. The colours of your stickers are your key: the wall shows where your stickers went, never which colours you picked."),
+    theirs() ? null : el("p", "muted", "No names. The picture stays on this phone. Then you see your card, the comments people left on it, and you can say if it started a conversation."),
     API ? null : el("p", "note", "This page works on talking.systems. Here it is not connected, so nothing is sent."),
     input,
     stack("stack--s",
       actions(button(MOCK ? "Scan (test)" : "Take a picture", "btn", () => (MOCK ? readFrame(document.createElement("canvas")) : input.click()))),
-      el("p", "note", "Take a picture of the whole card, flat, in good light. Scanning is experimental. If it misses, tap your dots.")),
-    actions(button("Can't scan? Tap your dots instead", "linkbtn", () => copy())));
+      el("p", "note", "Take a picture of the whole card, flat, in good light. Scanning is experimental. If it misses, tap " + (theirs() ? "their" : "your") + " dots.")),
+    actions(button(theirs() ? "Can't scan? Tap their dots instead" : "Can't scan? Tap your dots instead", "linkbtn", () => copy())),
+    theirs() ? actions(button("Back to my card", "linkbtn", mine)) : null);
 }
 
 // The reader is set for the booth card, whose fifth row is the feeling. If it cannot line that up,
@@ -271,17 +309,20 @@ async function readFrame(canvas, guide) {
   big = [...r.big];
   if (!r.clean) {
     const qs = r.unsure.length ? r.unsure.join(r.unsure.length === 2 ? " and " : ", ").replace(/, (\d)$/, " and $1") : "";
-    return copy("The scan filled in what it read" + (qs ? " but was not sure about question " + qs : "") + ". Check the dots against your card, then the colours.");
+    return copy("The scan filled in what it read" + (qs ? " but was not sure about question " + qs : "") + ". Check the dots against " + (theirs() ? "their" : "your") + " card, then the colours.");
   }
+  // their card: no "is this your card?", the link is made at once (the colours are checked as for unlock)
+  if (theirs()) { via = "scan"; small = [...r.small]; return linkWith({ ...dots, big, small }); }
   confirmScan();
 }
 
 function missed() {
-  mount(head("Step 1 of 2", "The scan could not read your card"),
-    el("p", "lead", "Lay the whole card flat in good light and fill the outline, or tap your dots instead."),
+  mount(head("Step 1 of 2", theirs() ? "The scan could not read their card" : "The scan could not read your card"),
+    el("p", "lead", "Lay the whole card flat in good light and fill the outline, or tap " + (theirs() ? "their" : "your") + " dots instead."),
     el("p", "note", "Scanning is experimental."),
     actions(button("Scan again", "btn", scan)),
-    actions(button("Tap my dots instead", "linkbtn", () => { dots = blank(); big = [null, null, null, null]; read = null; copy(); })));
+    actions(button(theirs() ? "Tap their dots instead" : "Tap my dots instead", "linkbtn", () => { dots = blank(); big = [null, null, null, null]; read = null; copy(); })),
+    theirs() ? actions(button("Back to my card", "linkbtn", mine)) : null);
 }
 
 function confirmScan() {
@@ -344,13 +385,13 @@ function copy(message) {
   const fboard = el("div", "lines");
   fboard.append(fe, line("Sticker", "key--pred", () => dots.feel, v => { dots.feel = v; }, check));
   mount(
-    head("Step 1 of 2", "Copy the dots on your card"),
-    el("p", "lead", "Tap where each sticker sits on your card now. If you moved a sticker after the booth, tap where it is now."),
+    head("Step 1 of 2", theirs() ? "Copy the dots on their card" : "Copy the dots on your card"),
+    el("p", "lead", theirs() ? "Tap where each sticker sits on their card now." : "Tap where each sticker sits on your card now. If you moved a sticker after the booth, tap where it is now."),
     typeof message === "string" ? el("p", "note", message) : null,
     ...blocks,
     stack("stack--s", el("h2", "mid", B.feel.q), fboard),
     left,
-    actions(find, button("Back", "linkbtn", start)));
+    actions(find, button("Back", "linkbtn", theirs() ? mine : start)));
   check();
 }
 
@@ -361,6 +402,7 @@ async function look() {
     const r = await call("POST", "/talk/find", dots);
     if (!r.ok) throw new Error(r.status);
     if (!r.j.count) return notFound();
+    if (theirs()) return colours(r.j.count);
     colours(r.j.count);
   } catch (e) { failed(look, copy); }
 }
@@ -395,7 +437,7 @@ function swatches(label, current, onPick) {
 }
 function colours(count, kind = "big", message) {
   const list = kind === "big" ? big : small;
-  const go = button("Open my card", "btn", () => open());
+  const go = button(theirs() ? "Link the two cards" : "Open my card", "btn", () => (theirs() ? linkWith({ ...dots, big, small }) : open()));
   const check = () => { go.disabled = list.some(v => v == null); };
   const rowsOf = B.axes.map((ax, a) => stack("stack--s colourrow",
     el("div", "line__name", (a + 1) + ". " + ax.q),
@@ -403,8 +445,8 @@ function colours(count, kind = "big", message) {
   mount(
     head("Step 2 of 2", kind === "big" ? "What colour is each big sticker?" : "And each small sticker?"),
     el("p", "lead", kind === "big"
-      ? "The big sticker is today, under the line." + (count > 1 ? " " + count + " cards have dots like yours: the colours tell which one is yours." : "")
-      : "Your big stickers are all one colour, so the small ones are part of your key too."),
+      ? "The big sticker is today, under the line." + (count > 1 ? " " + count + " cards have dots like " + (theirs() ? "theirs: the colours tell which one is theirs." : "yours: the colours tell which one is yours.") : "")
+      : (theirs() ? "Their big stickers are all one colour, so the small ones are part of the key too." : "Your big stickers are all one colour, so the small ones are part of your key too.")),
     message ? el("p", "note", message) : null,
     ...rowsOf,
     actions(go, button("Back", "linkbtn", kind === "big" ? copy : () => colours(count))));
@@ -428,7 +470,7 @@ async function open() {
   }
   if (r.ok && r.j.token) {
     saved.set({ token: r.j.token, card: r.j.card, now: dots });
-    return mine();
+    return pending.get() ? linkWith({ code: pending.get().code }) : mine();
   }
   if (r.status === 429 && r.j.error === "locked") {
     const m = Number(r.j.minutes) || 30;
@@ -461,6 +503,16 @@ async function mine() {
   const card = d?.card || s.card;
   const comments = d?.comments || [];
   const sent = ids.of(card.id);
+  target = "own";
+  const links = d?.links || [];
+  const linkList = el("ul", "links");
+  links.forEach(l => { const li = el("li"); li.append(button(label(l.other) + (l.moved?.length ? " · you moved a dot" : ""), "linkbtn", () => compare({ link: l, me: card, other: l.other }))); linkList.append(li); });
+  const meetBox = stack("stack--s",
+    el("h2", "mid", "Talking with someone?"),
+    el("p", "muted", "Scan their card to connect the two. You won't see their comments, and they won't see yours. The wall draws a line between your cards."),
+    actions(button("Scan their card", "btn", () => { target = "other"; dots = blank(); big = [null, null, null, null]; small = null; read = null; via = "tap"; scan(); })),
+    actions(button("Show my code", "btn btn--plain", showCode)),
+    links.length ? stack("stack--s", el("p", "muted", links.length === 1 ? "Your card is connected with:" : "Your card is connected with " + links.length + " cards:"), linkList) : null);
 
   const talkBox = stack("stack--s",
     el("h2", "mid", "Did this card start a conversation?"),
@@ -479,6 +531,7 @@ async function mine() {
     head("Your card", label(card)),
     cardRows(card, { feel: !!card.feel }),
     card.wish ? el("p", "", "Is this where you want it to go? " + (WISH[card.wish] || card.wish) + ".") : null,
+    meetBox,
     commentBox,
     talkBox,
     stack("stack--s",
@@ -486,6 +539,165 @@ async function mine() {
       el("p", "muted", "This phone remembers your card, so you can come back without your stickers' colours."),
       actions(button("Forget this card on this phone", "linkbtn", () => { saved.drop(); start(); }))));
 }
+
+// ---- 4b. another card: link, compare, and what moved -------------------------------------------
+// body: the other card's dots and colours (scan or taps), or {code} (shown on their screen)
+async function linkWith(body) {
+  const s = saved.get();
+  if (!s) return start();
+  if (!API) return mount(head("Not connected", "This page is not connected here"), el("p", "lead", "Open talking.systems/connect to connect two cards."), actions(button("Back", "linkbtn", start)));
+  mount(head("Connect", "Linking the two cards..."));
+  let r;
+  try { r = await call("POST", "/talk/link", body, s.token); }
+  catch (e) { return failed(() => linkWith(body), mine); }
+  const byCode = typeof body.code === "string";
+  if (byCode && r.status !== 429) pending.drop();
+  if (r.status === 401) { saved.drop(); return start(); }
+  if (r.ok && r.j.self) {
+    target = "own";
+    return mount(head("Connect", "That is your own card"),
+      el("p", "lead", byCode ? "This code is for the card this phone already holds." : "To connect, scan the other person's card, or let them scan your code."),
+      actions(button("Back to my card", "btn", mine)));
+  }
+  if (r.ok && r.j.link) { target = "own"; return compare(r.j, true); }
+  if (byCode) return mount(head("Connect", "This code no longer works"),
+    el("p", "lead", "A code is good for 15 minutes. Ask them to show it again, or scan their card."),
+    actions(button("Back to my card", "btn", mine)));
+  if (r.ok && r.j.more === "small") { small = read ? [...read.small] : [null, null, null, null]; return colours(0, "small"); }
+  if (r.ok && r.j.wrong) {
+    const left = Number(r.j.left) || 0;
+    const msg = (left ? left + (left === 1 ? " try" : " tries") + " left before their card locks for a while. " : "Their card is now locked for a while. ");
+    if (via === "scan") return copy("The scan did not match a card. " + msg + "Check the dots against their card, then the colours.");
+    if (small) small = [null, null, null, null];
+    return colours(0, "big", "These colours do not match a card with these dots. " + msg);
+  }
+  if (r.status === 429 && r.j.error === "locked") return mount(head("Locked", "Their card is locked for now"),
+    el("p", "lead", "After too many wrong colours a card locks for a while. Let them show you their code instead."),
+    actions(button("Back to my card", "btn", mine)));
+  if (r.status === 404) return copy("No card from the booth has these dots. Check them against their card.");
+  failed(() => linkWith(body), mine, r.status === 429 ? "Many people are connecting right now. Try again in a minute." : null);
+}
+
+// how far apart two cards are on each question: today and prediction together
+function starter(me, other) {
+  const gap = B.axes.map((ax, a) => Math.abs((me.today[a] || 0) - (other.today[a] || 0)) + Math.abs((me.prediction[a] || 0) - (other.prediction[a] || 0)));
+  const most = Math.max(...gap), a = gap.indexOf(most);
+  return { a, most, near: most <= 1 };
+}
+function feelTag(c) {
+  if (!c.feel) return null;
+  const t = el("span", "chiprow");
+  const i = el("i", "colourdot"); i.style.setProperty("--c", FEELCOL[c.feel - 1]);
+  const w = el("span"); w.append(i, c.feel === 1 ? B.feel.l : c.feel === B.feel.stops ? B.feel.r : "feeling " + c.feel + " of " + B.feel.stops);
+  t.append(w);
+  return t;
+}
+function compare(d, fresh) {
+  const me = d.me, other = d.other, l = d.link;
+  const st = starter(me, other);
+  const side = (c, who) => { const box = el("div", "cardtile"); box.append(cardRows(c, { small: true, feel: !!c.feel }), el("span", "cardtile__label", who), feelTag(c) || el("span")); return box; };
+  const pair = el("div", "pair");
+  pair.append(side(me, "You · " + label(me)), side(other, "Them · " + label(other)));
+  const step = (c, a) => "today " + c.today[a] + ", going to " + c.prediction[a];
+  mount(
+    head(fresh && l.made ? "Connected" : "Your conversation", st.near ? "You two see it almost the same." : "You disagree most on: " + B.axes[st.a].q),
+    st.near ? el("p", "lead", "Where do you still differ?")
+      : el("p", "muted", "You: " + step(me, st.a) + ". Them: " + step(other, st.a) + ". (Steps 1 to 5, from " + B.axes[st.a].l.toLowerCase() + " to " + B.axes[st.a].r.toLowerCase() + ".)"),
+    pair,
+    el("p", "muted", "Positions only: no colours and no comments. The wall draws a line between your two cards."),
+    stack("stack--s", el("h2", "mid", "After your talk"),
+      actions(button(l.moved ? (l.moved.length ? "You moved a dot. Change it?" : "You said: no, same. Change it?") : "Did it move anything?", l.moved ? "btn btn--plain" : "btn", () => askMove(d)))),
+    actions(button("Back to my card", "linkbtn", mine)));
+}
+// "Did it move anything?": the holder's own card, as it stands, and one tap on the dot that moves
+function askMove(d) {
+  const me = d.me;
+  const now = { today: [...me.today], prediction: [...me.prediction], feel: me.feel ?? null };
+  for (const m of d.link.moved || []) { if (m.field === "feel") now.feel = m.to; else { const [q, k] = m.field.split("."); now[k][Number(q.slice(1)) - 1] = m.to; } }
+  const save = button("Save", "btn", () => sendMove(d, now));
+  const changed = () => {
+    const out = [];
+    B.axes.forEach((_, a) => ["today", "prediction"].forEach(k => { if (now[k][a] !== me[k][a]) out.push({ field: "Q" + (a + 1) + "." + k, to: now[k][a] }); }));
+    if (now.feel && now.feel !== me.feel) out.push({ field: "feel", to: now.feel });
+    return out;
+  };
+  const check = () => { save.disabled = !changed().length; };
+  const blocks = B.axes.map((ax, a) => {
+    const ends = el("div", "line line--ends");
+    const poles = el("div", "poles");
+    poles.append(el("span", "", ax.l), el("span", "", ax.r));
+    ends.append(el("div"), poles);
+    const board = el("div", "lines");
+    board.append(ends,
+      line("Big sticker", "key--today", () => now.today[a], v => { now.today[a] = v; }, check),
+      line("Small sticker", "key--pred", () => now.prediction[a], v => { now.prediction[a] = v; }, check));
+    return stack("stack--s", el("h2", "mid", (a + 1) + ". " + ax.q), board);
+  });
+  const fboard = el("div", "lines");
+  fboard.append(line("Sticker", "key--pred", () => now.feel, v => { now.feel = v; }, check));
+  mount(head("After your talk", "Did it move anything?"),
+    el("p", "lead", "Your card as it is. Tap where a dot would go now, or say no."),
+    actions(button("No, same", "btn btn--plain", () => sendMove(d, null))),
+    ...blocks,
+    stack("stack--s", el("h2", "mid", B.feel.q), fboard),
+    actions(save, button("Back", "linkbtn", () => compare(d))));
+  check();
+}
+async function sendMove(d, now) {
+  const s = saved.get();
+  if (!s) return start();
+  const moved = [];
+  if (now) {
+    B.axes.forEach((_, a) => ["today", "prediction"].forEach(k => { if (now[k][a] !== d.me[k][a]) moved.push({ field: "Q" + (a + 1) + "." + k, to: now[k][a] }); }));
+    if (now.feel && now.feel !== d.me.feel) moved.push({ field: "feel", to: now.feel });
+  }
+  mount(head("", "Saving..."));
+  try {
+    const r = await call("POST", "/talk/link/move", { link: d.link.id, moved }, s.token);
+    if (!r.ok) throw new Error(r.status);
+    d.link.moved = r.j.moved || [];
+    mount(head("Saved", moved.length ? "Thank you. The wall shows the move: a ring where the dot was, a dotted line to where it is now." : "Thank you. Noted: nothing moved."),
+      actions(button("Back to the two cards", "btn", () => compare(d))), actions(button("Back to my card", "linkbtn", mine)));
+  } catch (e) { failed(() => sendMove(d, now), () => compare(d)); }
+}
+
+// "Show my code": a QR code on screen for the other phone's camera, good for 15 minutes. While it is
+// shown, this phone asks every few seconds whether the link has been made, and then shows it.
+async function showCode() {
+  const s = saved.get();
+  if (!s) return start();
+  if (!API) return mount(head("Not connected", "This page is not connected here"), el("p", "lead", "Open talking.systems/connect to show your code."), actions(button("Back", "linkbtn", mine)));
+  mount(head("Your code", "Making your code..."));
+  let r;
+  try { r = await call("POST", "/talk/code", null, s.token); } catch (e) { return failed(showCode, mine); }
+  if (!r.ok || !r.j.code) return failed(showCode, mine, r.status === 429 ? "Many people are connecting right now. Try again in a minute." : null);
+  const url = location.origin + location.pathname + "#with=" + r.j.code;
+  const box = el("div", "qrbox");
+  box.append(qrSvg(url));
+  const status = el("p", "note");
+  status.setAttribute("aria-live", "polite");
+  const before = new Set();
+  try { const m = await call("GET", "/talk/mine", null, s.token); (m.j.links || []).forEach(l => before.add(l.id)); } catch (e) {}
+  mount(head("Your code", "Let them scan this"),
+    el("p", "lead", "With their phone's own camera. It connects your two cards; they won't see your comments, and you won't see theirs."),
+    box,
+    status,
+    el("p", "muted", "Good for 15 minutes. No card on their phone yet? They connect their own first, then the link completes."),
+    actions(button("Back to my card", "linkbtn", mine)));
+  const my = ++codeRun, until = Date.parse(r.j.until) || Date.now() + 15 * 60000;
+  const poll = async () => {
+    if (my !== codeRun || !box.isConnected) return;
+    if (Date.now() > until) { status.textContent = "This code has run out. Go back and show a new one."; box.style.opacity = ".25"; return; }
+    try {
+      const m = await call("GET", "/talk/mine", null, s.token);
+      const fresh = (m.j.links || []).find(l => !before.has(l.id));
+      if (fresh && my === codeRun && box.isConnected) return compare({ link: { ...fresh, made: true }, me: m.j.card, other: fresh.other }, true);
+    } catch (e) {}
+    setTimeout(poll, 4000);
+  };
+  setTimeout(poll, 4000);
+}
+let codeRun = 0;
 
 // ---- 5. "Did this card start a conversation?" (as on the old talk page) --------------------
 function movedDots() {

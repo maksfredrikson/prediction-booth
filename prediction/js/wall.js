@@ -39,6 +39,7 @@ const TALK0 = P.get("talk");
 const TALK = TALK0 === "0" || (DEMO && !TALK0) ? "" : (TALK0 || (API ? location.origin : "https://talking.systems")).replace(/\/$/, "");
 let moved = new Set();   // card ids whose visitor moved dots after a conversation
 let nowOf = new Map();   // card id -> { today[4], prediction[4], feel }: the dots as the card is now, after the talk
+let links = [];          // [[card id, card id]]: cards linked on connect/ (8 Dec), from <talk>/talk/cards
 const PLACE = P.get("place") || "ThingsCon, Amsterdam";
 const DATE = P.get("date") || "11 Dec 2026";
 if (P.get("theme") === "light") document.documentElement.dataset.theme = "light";
@@ -109,7 +110,7 @@ const CX = s => POSTER ? PADX + (s - 1) * COL : COL * (s - 0.5);
 // the geometry of a row for the shared drawing (piles.js)
 const geom = (r, extra = {}) => ({
   X: CX, y: AXIS, stepR: POSTER ? QH * 0.05 : 7, half: POSTER ? COL * 0.45 : COL * 0.6, reach: POSTER ? AXIS - 2 : Infinity,
-  lo: POSTER ? 0 : -Infinity, hi: POSTER ? QW : Infinity, colours: COLOURED, moved, nowOf, ...extra
+  lo: POSTER ? 0 : -Infinity, hi: POSTER ? QW : Infinity, colours: COLOURED, moved, nowOf, links, ...extra
 });
 
 function questionChart(svg, cards, qi, fitQ, fresh) {
@@ -221,7 +222,7 @@ const freshUntil = new Map();   // card id -> time until which its dots pulse
 function render(data, mode) {
   lastData = { data, mode };
   const cards = (data.cards || []).filter(c => !c.deleted).sort((a, b) => (a.no ?? 0) - (b.no ?? 0));
-  const key = mode + [...moved].join() + JSON.stringify([...nowOf]) + JSON.stringify(cards);
+  const key = mode + [...moved].join() + JSON.stringify([...nowOf]) + JSON.stringify(links) + JSON.stringify(cards);
   if (key === lastKey) return;
   lastKey = key;
 
@@ -384,7 +385,8 @@ async function talk() {
     const t = await get(TALK + "/talk/summary", 4000);
     const n = Number(t.conversations) || 0, several = Number(t.several) || 0;
     $("talkN").textContent = n;
-    $("talkWord").textContent = n === 1 ? "conversation reported so far" : "conversations reported so far";
+    // conversations: the ones reported afterwards and the cards linked on connect/ (8 Dec)
+    $("talkWord").textContent = n === 1 ? "conversation so far" : "conversations so far";
     $("talkSeveral").textContent = several ? `of which several: ${several}` : "";
     $("talk").hidden = false;
     // the answers given on the website join the wall as their own place
@@ -393,8 +395,9 @@ async function talk() {
       const ok = c => Array.isArray(c.today) && Array.isArray(c.prediction);
       const web = (d.cards || []).filter(c => c.source === "online" && ok(c));
       const booth = (d.cards || []).filter(c => c.source === "booth" && ok(c));
-      if (JSON.stringify(web) !== JSON.stringify(online) || JSON.stringify(booth) !== JSON.stringify(feedBooth)) {
-        online = web; feedBooth = booth; lastKey = ""; if (lastData) show_();
+      const ln = (d.links || []).filter(l => l && l.a && l.b).map(l => [l.a, l.b]);
+      if (JSON.stringify(web) !== JSON.stringify(online) || JSON.stringify(booth) !== JSON.stringify(feedBooth) || JSON.stringify(ln) !== JSON.stringify(links)) {
+        online = web; feedBooth = booth; links = ln; lastKey = ""; if (lastData) show_();
       }
       const ob = document.querySelector('#places button[data-k="online"]');
       if (ob) ob.hidden = !online.length;

@@ -44,12 +44,13 @@ function show() {
   $("detail").textContent = detail(P);
   if (talk.withheld && (P.k === "all" || P.k === "online"))
     $("detail").textContent += " · " + talk.withheld + " more online " + (talk.withheld === 1 ? "answer" : "answers") + " counted but not shown, as their visitors chose";
-  if (talk.conversations) $("detail").textContent += " · " + talk.conversations + (talk.conversations === 1 ? " conversation" : " conversations") + " reported";
+  // conversations: reported afterwards, and cards linked on connect/ (a line between them below)
+  if (talk.conversations) $("detail").textContent += " · " + talk.conversations + (talk.conversations === 1 ? " conversation" : " conversations");
 
   // the feeling row shows once a card has a feeling (the pilot cards asked the years instead)
   $("key").replaceChildren(keyline({ mine: ownCards(P.cards, yours).length > 0 }));
   $("field").replaceChildren(P.cards.length
-    ? distribution(P.cards, { mine: yours, fresh: mine })
+    ? distribution(P.cards, { mine: yours, fresh: mine, links: talk.links })
     : el("p", "muted", "No cards yet."));
   grid(P);
   words(P);
@@ -113,6 +114,8 @@ function open(c) {
   }
   if (c.because) notes.append(el("p", "", "“" + c.because + "”"));
   if (talk.moved.has(c.id)) notes.append(el("p", "muted", "After a conversation, its visitor moved some dots: the rings show where they were, the dotted lines where they are now."));
+  const met = talk.links.filter(l => l.includes(c.id)).map(l => PLACES[0].cards.find(x => x.id === (l[0] === c.id ? l[1] : l[0]))).filter(Boolean);
+  if (met.length) notes.append(el("p", "muted", "Talked with " + met.map(label).join(", ") + ": their holders connected the two cards."));
   read.append(notes, cardRows(c, after(c)));
   const text = compose(c);
   const words = el("div", "stack stack--s text");
