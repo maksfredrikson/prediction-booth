@@ -33,7 +33,6 @@
   var booth = !p.has("site") && (location.port === "4430" || keys.some(function (k) { return p.has(k) && !(k === "place" && isKey); }));
   d.dataset.mode = booth ? "booth" : "site";
   if (booth) document.title = "Prediction Booth · Wall";
-  try { if (!booth && localStorage.getItem("prediction-booth-theme") === "light") d.dataset.theme = "light"; } catch (e) {}
   // the website's wall: its two typefaces asked for at once, then its stylesheet
   if (!booth) ["geist-latin-wght", "geist-mono-latin-wght"].forEach(function (f) {
     document.write('<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/' + f + '.woff2">');
@@ -97,11 +96,10 @@
   <a class="brand" href="../">talking.systems</a>
   <nav aria-label="Sections">
     <a href="wall.html" aria-current="page">Wall</a>
-    <a href="../connect/">Connect</a>
     <a href="scenarios.html">Scenarios</a>
     <a href="about.html">About</a>
   </nav>
-  <button class="theme" type="button" aria-label="Switch to light" title="Light or dark"></button>
+  <a class="add" href="../connect/" aria-label="Connect your card" title="Connect your card"></a>
 </aside>
 
 <main class="main">

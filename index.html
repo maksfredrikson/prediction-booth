@@ -10,7 +10,6 @@
 <script>
   // Old addresses: the booth's Explore part used to be here (index.html#explore, #data). It is the wall now.
   if (location.hash === "#explore" || location.hash === "#data") location.replace("prediction/wall.html" + location.search);
-  try { if (localStorage.getItem("prediction-booth-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}
 </script>
 <link rel="preload" as="font" type="font/woff2" crossorigin href="prediction/fonts/geist-latin-wght.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="prediction/fonts/geist-mono-latin-wght.woff2">
@@ -27,11 +26,10 @@
   <a class="brand" href="./" aria-current="page">talking.systems</a>
   <nav aria-label="Sections">
     <a href="prediction/wall.html">Wall</a>
-    <a href="connect/">Connect</a>
     <a href="prediction/scenarios.html">Scenarios</a>
     <a href="prediction/about.html">About</a>
   </nav>
-  <button class="theme" type="button" aria-label="Switch to light" title="Light or dark"></button>
+  <a class="add" href="connect/" aria-label="Connect your card" title="Connect your card"></a>
 </aside>
 
 <main class="main">

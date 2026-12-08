@@ -239,19 +239,16 @@ function defs() {
   S("circle", { cx: 3.75, cy: 3.75, r: 1.15, class: "h-ht-dot" }, pat);
 }
 
-// Under each chart, one quiet line: how many cards move which way, in the row's own end words when
-// they are short enough to say ("toward agree"), otherwise as right and left. Where the content
+// How many cards move which way, in the row's own end words when they are short enough to say
+// ("toward agree"), otherwise as right and left: the tooltip of the shift. Where the content
 // gives a sentence for each step (js/content.js does), pointing at a step, or tapping it, puts that
 // step there instead: its number and counts, then the sentence it stands for.
 const brief = s => s.length <= 14;
 const toward = (row, k) => (brief(row.l) && brief(row.r) ? "toward " + row[k].toLowerCase() : k === "r" ? "right" : "left");
-function movesText(row) {
-  const m = row.moves, named = brief(row.l) && brief(row.r);
-  return `${m.right} ${named ? "" : "move "}${toward(row, "r")} \u00b7 ${m.same} stay \u00b7 ${m.left} ${named ? "" : "move "}${toward(row, "l")}`;
-}
 function rest(row, first) {
   const box = document.createDocumentFragment();
-  if (row.moves) box.append(H("span", "label", movesText(row)));
+  // the counts of who moved which way are not printed under the chart since 8 Dec (Maks: too much detail);
+  // the shift above the chart and the step read on hover stay
   if (first) box.append(H("span", "q__hint", "Point at a step, or tap it, to read what it stands for."));
   return box;
 }

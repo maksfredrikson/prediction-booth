@@ -7,7 +7,6 @@
 <meta name="description" content="We often mistake ornament for decoration. What the Prediction Booth is, what it asks and what it keeps.">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23111'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23f4f2ee'/%3E%3C/svg%3E">
-<script>try { if (localStorage.getItem("prediction-booth-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}</script>
 <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/geist-latin-wght.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/geist-mono-latin-wght.woff2">
 <link rel="stylesheet" href="css/site-next.css">
@@ -20,11 +19,10 @@
   <a class="brand" href="../">talking.systems</a>
   <nav aria-label="Sections">
     <a href="wall.html">Wall</a>
-    <a href="../connect/">Connect</a>
     <a href="scenarios.html">Scenarios</a>
     <a href="about.html" aria-current="page">About</a>
   </nav>
-  <button class="theme" type="button" aria-label="Switch to light" title="Light or dark"></button>
+  <a class="add" href="../connect/" aria-label="Connect your card" title="Connect your card"></a>
 </aside>
 
 <main class="main">
@@ -42,43 +40,77 @@
       <p>The card is yours to keep, and to show or not. It is a device for dialogue: a prediction made visible. Over the day the cards add up to one picture of how differently the same country looks to the people in the room.</p>
       <p>The booth is a speculation: what if the intelligence worth asking is the embodied kind, yours? Here the prediction comes from people, not from a model, and the responsibility for it stays with them.</p>
       <p>A thing that cares about your data tells you what it took. The booth keeps your answers and never your name.</p>
-      <p>We show where your stickers went, never which colours you picked. The colours are your key.</p>
     </div>
   </section>
 
+  <!-- 8 Dec (Maks): the three lenses as three numbered parts with big headers, named after his words of
+       8 Dec: "the circulation, the medium, and the practices: culture as a practice". Medium = the data
+       (what is recorded), Circulation = who reads it, Practice = how people take part. Each lens keeps his
+       question and his line of 23 Nov ("Ornament as dataset, ethnographic reading, and situated dialects of
+       local practice"). The names on 25 Nov were Data, Perspective, Engagement. -->
   <section class="sec part" id="questions">
-    <h2 class="mid part__title">Three questions I ask of any pattern</h2>
-    <p class="read part__body">The meaning of a pattern is made between the pattern and whoever reads it. So I ask three things: what is the data, who reads it, and how do people take part? Here they are, asked three times.</p>
-    <div class="lens part__wide" role="table" aria-label="Three questions, asked of a tradition, a zine and this booth">
-      <div class="lens__row lens__row--head" role="row">
-        <span role="columnheader"></span><span role="columnheader">The data</span><span role="columnheader">Who reads it</span><span role="columnheader">How people take part</span>
-      </div>
-      <div class="lens__row" role="row">
-        <b role="rowheader">The ornament tradition of Belarus</b>
-        <span role="cell" data-label="The data">One book: the 1953 album of Belarusian folk ornament</span>
-        <span role="cell" data-label="Who reads it">An ethnography book (Katsar, 1996), which gives each pattern a meaning</span>
-        <span role="cell" data-label="How people take part">A book on living folk practice (Labacheuskaya, 2002): people making the patterns</span>
-      </div>
-      <div class="lens__row" role="row">
-        <b role="rowheader">A collective zine, last semester</b>
-        <span role="cell" data-label="The data">Four futures placed on seven social scales</span>
-        <span role="cell" data-label="Who reads it">The zine's audience</span>
-        <span role="cell" data-label="How people take part">By looking at speculative ornamental artefacts, or engaging with them</span>
-      </div>
-      <div class="lens__row lens__row--now" role="row">
-        <b role="rowheader">This booth</b>
-        <span role="cell" data-label="The data">Predictions: each person's own view, and all of them together</span>
-        <span role="cell" data-label="Who reads it">Everybody. It is public</span>
-        <span role="cell" data-label="How people take part">By taking part</span>
-      </div>
+    <div class="part__title stack stack--s">
+      <div class="kicker">Three lenses</div>
+      <h2 class="mid">Three questions I ask of any pattern</h2>
+    </div>
+    <div class="part__body stack">
+      <p class="read">The meaning of a pattern is made between the pattern and whoever reads it. So I ask three things: what is the data, who reads it, and how do people take part? Here they are, asked of a tradition, a zine and this booth.</p>
+      <svg class="tri" viewBox="0 0 320 260" role="img" aria-label="A triangle: 1 Medium, 2 Circulation, 3 Practice">
+        <path d="M160 46 L44 214 L276 214 Z"/>
+        <circle cx="160" cy="46" r="16"/><text x="160" y="51">1</text>
+        <circle cx="44" cy="214" r="16"/><text x="44" y="219">2</text>
+        <circle cx="276" cy="214" r="16"/><text x="276" y="219">3</text>
+        <text class="tri__name" x="160" y="16">Medium</text>
+        <text class="tri__name" x="44" y="252">Circulation</text>
+        <text class="tri__name" x="276" y="252">Practice</text>
+      </svg>
+    </div>
+    <div class="lenses part__wide">
+      <article class="lensx">
+        <div class="lensx__n" aria-hidden="true">01</div>
+        <h3 class="lensx__name">Medium</h3>
+        <p class="lensx__q">What is the data?</p>
+        <p class="lensx__line">Ornament as dataset</p>
+        <dl class="lensx__rows">
+          <dt>The ornament tradition of Belarus</dt><dd>One book: the 1953 album of Belarusian folk ornament</dd>
+          <dt>A collective zine, last semester</dt><dd>Four futures placed on seven social scales</dd>
+          <dt class="now">This booth</dt><dd class="now">Predictions: each person's own view, and all of them together</dd>
+        </dl>
+      </article>
+      <article class="lensx">
+        <div class="lensx__n" aria-hidden="true">02</div>
+        <h3 class="lensx__name">Circulation</h3>
+        <p class="lensx__q">Who reads it?</p>
+        <p class="lensx__line">Ethnographic reading</p>
+        <dl class="lensx__rows">
+          <dt>The ornament tradition of Belarus</dt><dd>An ethnography book (Katsar, 1996), which gives each pattern a meaning</dd>
+          <dt>A collective zine, last semester</dt><dd>The zine's audience</dd>
+          <dt class="now">This booth</dt><dd class="now">Everybody. It is public</dd>
+        </dl>
+      </article>
+      <article class="lensx">
+        <div class="lensx__n" aria-hidden="true">03</div>
+        <h3 class="lensx__name">Practice</h3>
+        <p class="lensx__q">How do people take part?</p>
+        <p class="lensx__line">Situated dialects of local practice</p>
+        <dl class="lensx__rows">
+          <dt>The ornament tradition of Belarus</dt><dd>A book on living folk practice (Labacheuskaya, 2002): people making the patterns</dd>
+          <dt>A collective zine, last semester</dt><dd>By looking at speculative ornamental artefacts, or engaging with them</dd>
+          <dt class="now">This booth</dt><dd class="now">By taking part</dd>
+        </dl>
+      </article>
     </div>
     <p class="read part__body">In the zine the marks were placed for the reader. Here you place them yourself.</p>
   </section>
 
+  <!-- 8 Dec: rewritten on Maks's direction ("how participation becomes the culture over time, and the
+       visual language of ornament is naturally evolved"). A draft for him: the first two paragraphs are new
+       wording, not his; the last one is his, unchanged. -->
   <section class="sec part" id="why">
     <h2 class="mid part__title">Why this matters to people who design</h2>
     <div class="text read part__body">
-      <p>Designers ship more and more interfaces that read data for people: a score, a summary, a generated scenario. Every such reading carries someone's idea of what counts. What stays with the person is their answer to the reading: placing the mark, disagreeing with it. That place can be designed.</p>
+      <p>Nobody designed the language of ornament. A pattern was repeated, changed a little and passed on, by many hands over many years, until people could read it. Its visual language grew out of taking part, and taking part, over time, became the culture.</p>
+      <p>Designers now make interfaces that read data for people: a score, a summary, a generated scenario. Their visual language is decided in one place and handed out. The booth tries it the other way round. Each card is one small act of taking part; the wall is what those acts add up to, and the conversations between cards are where they start to mean something. What design can make is the place where that happens.</p>
       <p>I am a designer, and this is part of my master's research into how patterns come to carry meaning, and who gets to say what they mean.</p>
     </div>
   </section>
@@ -95,41 +127,38 @@
     </div>
   </section>
 
-  <!-- Drafts in plain words, 25 Nov 2026. Not checked by a lawyer. -->
+  <!-- Drafts in plain words, 25 Nov 2026, brought up to the booth as it works on 8 Dec (paper card, card
+       reader, Connect). Not checked by a lawyer. 8 Dec (Maks): no disclaimer, and the terms of use merged in here. Still missing: who is responsible for the data, and a contact
+       for after the event (Maks to supply). The email line is out: no linked page asks for an email and
+       nothing would deliver it. -->
   <section class="sec part" id="data-policy">
     <h2 class="mid part__title">Data policy</h2>
     <div class="stack part__body">
-      <p class="read">What the booth keeps:</p>
+      <p class="read">What the booth keeps from your card:</p>
       <ul class="plain-list">
-        <li>Your marks: today, your prediction, and how hopeful you are about where it is going.</li>
-        <li>Your answer to “Is this where you want it to go?”.</li>
-        <li>Your consent answer: whether your marks and words may be shown in the research publication.</li>
-        <li>If you gave them: your one line of reasoning, and how long you have lived in <span data-place>the Netherlands</span>, and how much you work with digital technology.</li>
-        <li>If you left one: your email address. It is kept apart from your answers and used only to send you the results and news about this research.</li>
+        <li>Where your stickers sit: today, your prediction, and how hopeful you are about where it is going.</li>
+        <li>Your sticker colours. They are never shown anywhere: they are the key that opens your card on Connect.</li>
+        <li>The card's number, when and where it was scanned, and where the card reader was unsure. The photo of your card is not sent to this site.</li>
+        <li>If it was asked: your answer to “Is this where you want it to go?”.</li>
       </ul>
-      <p class="read">The booth never keeps your name. To have your email removed, reply to any email you get from the booth.</p>
+      <p class="read">If you use Connect:</p>
+      <ul class="plain-list">
+        <li>Your phone remembers your card until you tap “Forget this card on this phone”.</li>
+        <li>Comments people leave on your card. Each is read before it reaches you.</li>
+        <li>If you connect your card with someone else's: that the two are connected, when, and any dot either of you moves after the conversation. The wall draws a line between the two cards. Neither of you sees the other's comments.</li>
+        <li>If you tell how a conversation went: whether there was one, who with, which dots it moved, and one line if you wrote it. Your line is read before it is shown.</li>
+      </ul>
+      <p class="read">The booth never keeps your name.</p>
+      <ul class="plain-list">
+        <li>Taking part is voluntary, and the paper card is yours to keep.</li>
+        <li>By taking part you agree that where your stickers sit is shown here and on the wall among the others, without your name and without your colours.</li>
+        <li>Please keep names and contact details out of comments and lines you write.</li>
+        <li>You can change your mind. At the booth, show your card and ask: it is removed from the wall and from this site.</li>
+      </ul>
     </div>
   </section>
 
-  <section class="sec part" id="disclaimer">
-    <h2 class="mid part__title">Disclaimer</h2>
-    <ul class="plain-list part__body">
-      <li>The scenario text is put together from sentences written in advance. It is something to think with, not a forecast and not advice.</li>
-      <li>The questions simplify. Five steps between two answers cannot hold a whole country.</li>
-      <li>The cards are not a survey of <span data-place>the Netherlands</span>. They show the people who came by.</li>
-      <li>The Rotterdam cards are a class pilot from 2 Dec 2026, read from a photo by the card reader. A reading can be wrong; the reader's doubts are shown with each card. The photos are not published.</li>
-    </ul>
-  </section>
 
-  <section class="sec part" id="terms">
-    <h2 class="mid part__title">Terms of use</h2>
-    <ul class="plain-list part__body">
-      <li>Taking part is free and voluntary. No money changes hands; the paper card is yours to keep.</li>
-      <li>By taking part you agree that your marks are shown here and on the wall among the others, without your name. Whether they appear in the research publication is your consent answer.</li>
-      <li>Please keep names and contact details out of your line of reasoning.</li>
-      <li>You can change your mind. Tell the booth your card number, which is on your card, and your card is removed. If you answered on this site, use “Delete my card” on the screen that thanked you.</li>
-    </ul>
-  </section>
 </main>
 
 <script type="module" src="js/chrome.js"></script>
