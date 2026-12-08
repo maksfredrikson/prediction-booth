@@ -91,7 +91,7 @@ function describe(cards) {
   if (cards.length === 1) {
     const c = cards[0];
     return B.axes.map((a, i) => `Question ${i + 1}: today step ${c.today?.[i] ?? "none"}, going to step ${c.prediction?.[i] ?? "none"} of 5.`).join(" ")
-      + (feelOf(c) ? ` Feeling: step ${c.feel} of 5, from ${B.feel.l} to ${B.feel.r}.` : "");
+      + (feelOf(c) ? ` ${B.feel.q} ${B.levels?.[c.feel - 1] || "step " + c.feel}.` : "");
   }
   return cards.length + " cards. " + B.axes.map((a, i) => {
     const both = cards.filter(c => ok(c.today?.[i], 5) && ok(c.prediction?.[i], 5));
@@ -117,10 +117,10 @@ export function key(o = {}) {
     const row = H("span", "dotkey__item");
     const sw = H("span", "dotkey__colours");
     FEELCOL.forEach(c => { const i = H("i"); i.style.background = c; sw.append(i); });
-    row.append(sw, `colour · how they feel about it, ${FEEL.l} to ${FEEL.r}`);
+    row.append(sw, "colour · " + (FEEL.key || `how they feel about it, ${FEEL.l} to ${FEEL.r}`));
     k.append(row);
   }
-  if (o.online) item(svg => S("circle", { cx: 20, cy: 20, r: 9, class: "pred" }, svg), "in ink · no feeling given");
+  if (o.online) item(svg => S("circle", { cx: 20, cy: 20, r: 9, class: "pred" }, svg), "in ink · no answer on the last row");
   if (o.moved) item(svg => { S("circle", { cx: 20, cy: 20, r: 8, class: "pred" }, svg); S("circle", { cx: 20, cy: 20, r: 14, class: "moved" }, svg); }, "ringed · moved after a conversation");
   if (o.shift !== false) item(svg => { S("path", { d: "M4 20 H28", class: "arrow", style: "stroke-width:6" }, svg); S("path", { d: "M24 12 L36 20 L24 28 Z", class: "arrowhead" }, svg); }, "the room's shift");
   return k;

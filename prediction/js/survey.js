@@ -109,7 +109,8 @@ function scaleScreen(a) {
       cap.textContent = "";
       if (i == null) { cap.append(el("p", "muted", isFeel ? "Tap a step." : "Tap a step. Its meaning shows here.")); return; }
       // the feeling has words on its two ends only; the steps between are dots
-      const says = isFeel ? feelEnd(i) : "A country where " + ax.steps[i - 1];
+      // since 8 Dec (the statements card) every step says its level: "somewhat agree"
+      const says = (isFeel ? B.feel : ax).steps?.[i - 1] || B.levels[i - 1];
       cap.append(el("div", "line__step", "Step " + i + " of " + B.steps));
       if (says) cap.append(el("p", "", says.charAt(0).toUpperCase() + says.slice(1) + "."));
     };
@@ -133,7 +134,7 @@ function scaleScreen(a) {
   board.append(ends, ...lines.map(l => l.row));
 
   const top = isFeel ? head(B.axes.length + 0.5, "One more thing", ax.q)
-    : head(a + 1, "Question " + (a + 1) + " of " + B.axes.length, ax.q);
+    : head(a + 1, "Statement " + (a + 1) + " of " + B.axes.length, ax.q);
   if (!isFeel && ax.already) {   // one line of what is already happening, under the question
     const now = el("p", "already");
     now.append(el("span", "kicker", "Already happening"), document.createTextNode(ax.already));
@@ -144,7 +145,7 @@ function scaleScreen(a) {
   function paint() {
     lines.forEach(l => l.paintLine());
     next.disabled = !lines.every(l => l.get() != null);
-    next.textContent = isFeel ? "Next: one more question" : a < B.axes.length - 1 ? "Next question" : "Next: how you feel";
+    next.textContent = isFeel ? "Next: one more question" : a < B.axes.length - 1 ? "Next statement" : "Next: one more statement";
   }
   // number keys: fill the first empty line, then change the last one
   const pick = i => {
@@ -158,7 +159,7 @@ function scaleScreen(a) {
 // What the frame is followed by: one short sentence. It is the only place that says the
 // answer is a prediction and not a wish.
 function frameIntro() {
-  return el("p", "lead read", "Four questions. For each one: where it is today, and where you think it is going, not where you want it to go.");
+  return el("p", "lead read", "Four statements. For each one: where it is today, and where you think it is going, not where you want it to go. " + B.gut);
 }
 
 // The frame on a screen of its own: the survey opens on it.

@@ -39,6 +39,7 @@ import { createScale } from "./scale.js";
 import { API } from "../talk/config.js";
 import { FEELCOL } from "./piles.js";
 import { svg as qrSvg } from "./qr.js";
+import { loadPlaces, placeKey, placeName } from "./places.js";
 
 const KEY = "talking-systems-card";                    // {token, card, now}: the card opened on this phone
 const REPLIES = "prediction-booth-talk-replies";       // reply ids, so a reply can be deleted (as before)
@@ -116,7 +117,10 @@ async function call(method, path, body, token) {
   try { j = await r.json(); } catch (e) {}
   return { status: r.status, ok: r.ok, j: j || {} };
 }
-const label = c => (/^test-/.test(c.id || "") ? "Test card " + (c.no ?? "") : "Amsterdam " + String(c.no ?? "").padStart(3, "0"));
+// a card's name: "Test card 1", or its place (cards/places.json, by the key the booth stored) and number
+let spots = { default: "thingscon", places: [] };
+loadPlaces().then(d => { spots = d; });
+const label = c => (/^test-/.test(c.id || "") ? "Test card " + (c.no ?? "") : placeName(placeKey(c, spots), spots) + " " + String(c.no ?? "").padStart(3, "0"));
 const theirs = () => target === "other";
 const pending = {
   get() { try { const v = JSON.parse(localStorage.getItem(PENDING) || "null"); return v && typeof v.code === "string" && Date.now() - v.at < 20 * 60000 ? v : null; } catch (e) { return null; } },
@@ -365,7 +369,7 @@ function copy(message) {
   const check = () => {
     const missing = [...dots.today, ...dots.prediction].filter(v => v == null).length;
     find.disabled = missing > 0;
-    left.textContent = missing ? missing + (missing === 1 ? " dot" : " dots") + " to go. The feeling is optional." : "";
+    left.textContent = missing ? missing + (missing === 1 ? " dot" : " dots") + " to go. The last row is optional." : "";
   };
   const blocks = B.axes.map((ax, a) => {
     const ends = el("div", "line line--ends");
@@ -588,7 +592,7 @@ function feelTag(c) {
   if (!c.feel) return null;
   const t = el("span", "chiprow");
   const i = el("i", "colourdot"); i.style.setProperty("--c", FEELCOL[c.feel - 1]);
-  const w = el("span"); w.append(i, c.feel === 1 ? B.feel.l : c.feel === B.feel.stops ? B.feel.r : "feeling " + c.feel + " of " + B.feel.stops);
+  const w = el("span"); w.append(i, "Hopeful: " + B.levels[c.feel - 1]);
   t.append(w);
   return t;
 }
@@ -598,11 +602,11 @@ function compare(d, fresh) {
   const side = (c, who) => { const box = el("div", "cardtile"); box.append(cardRows(c, { small: true, feel: !!c.feel }), el("span", "cardtile__label", who), feelTag(c) || el("span")); return box; };
   const pair = el("div", "pair");
   pair.append(side(me, "You · " + label(me)), side(other, "Them · " + label(other)));
-  const step = (c, a) => "today " + c.today[a] + ", going to " + c.prediction[a];
+  const step = (c, a) => "today " + B.levels[c.today[a] - 1] + ", going to " + B.levels[c.prediction[a] - 1];
   mount(
     head(fresh && l.made ? "Connected" : "Your conversation", st.near ? "You two see it almost the same." : "You disagree most on: " + B.axes[st.a].q),
     st.near ? el("p", "lead", "Where do you still differ?")
-      : el("p", "muted", "You: " + step(me, st.a) + ". Them: " + step(other, st.a) + ". (Steps 1 to 5, from " + B.axes[st.a].l.toLowerCase() + " to " + B.axes[st.a].r.toLowerCase() + ".)"),
+      : el("p", "muted", "You: " + step(me, st.a) + ". Them: " + step(other, st.a) + "."),
     pair,
     el("p", "muted", "Positions only: no colours and no comments. The wall draws a line between your two cards."),
     stack("stack--s", el("h2", "mid", "After your talk"),
@@ -706,9 +710,9 @@ function movedDots() {
   const out = [];
   B.axes.forEach((_, a) => ["today", "prediction"].forEach(k => {
     const from = s.card[k]?.[a], to = s.now[k]?.[a];
-    if (from && to && from !== to) out.push({ label: "Question " + (a + 1) + ", " + (k === "today" ? "big sticker" : "small sticker"), from, to });
+    if (from && to && from !== to) out.push({ label: "Statement " + (a + 1) + ", " + (k === "today" ? "big sticker" : "small sticker"), from, to });
   }));
-  if (s.card.feel && s.now.feel && s.card.feel !== s.now.feel) out.push({ label: "How you feel", from: s.card.feel, to: s.now.feel });
+  if (s.card.feel && s.now.feel && s.card.feel !== s.now.feel) out.push({ label: "Hopeful", from: s.card.feel, to: s.now.feel });
   return out;
 }
 function askTalk() {
@@ -723,7 +727,7 @@ function askWho() {
 }
 function askMoved() {
   const list = el("ul", "moved");
-  movedDots().forEach(m => list.append(el("li", "", m.label + ": step " + m.from + " to " + m.to)));
+  movedDots().forEach(m => list.append(el("li", "", m.label + ": " + B.levels[m.from - 1] + " to " + B.levels[m.to - 1])));
   mount(head("Question", "Did a conversation make you move them?"),
     stack("stack--s", el("p", "muted", "Since the booth, these dots moved on your card:"), list),
     choices("Did a conversation make you move them?", MOVED, reply.moved, v => { reply.moved = v; askAbout(); }),

@@ -1,7 +1,14 @@
 // The single content source for the site and the paper card (paper/card.html).
-// Five steps on every scale. Each step description completes "a country where ...".
-// Wording as decided on 26 Nov 2026: the booth asks about the impact of technology on
-// society, run locally. Drafts until the wording is frozen after the pilot of 2 Dec.
+// Five steps on every scale.
+// Since 8 Dec (Maks: "find the statements card wording in the print set, and apply to site's
+// pages") the site uses the STATEMENTS card's wording, from the print set
+// (s3/prototypes/thingscon-card/statements.js): each question is a statement, answered on one
+// five-level scale, Disagree to Agree, printed once. Each statement names the old right pole, so a
+// dot further right means the same thing as before and no stored answer is remapped.
+// Per question: q = the statement, l / r = the scale's ends, steps = the five level words (what
+// a step says when it is read back). The question wording of 26 Nov is kept under `was` (the
+// Rotterdam pilot answered it on 2 Dec); its step sentences no longer print, because they do not
+// all read right next to a statement.
 
 // ---- The local edition: everything that names the country, in one place --------------
 // To run the booth for another country, change these three things and nothing else.
@@ -16,8 +23,18 @@ const ALREADY = [
   "A building permit can depend on what the national nitrogen model calculates."
 ];
 
+// the statements card (print set, statements.js): the scale's ends and its five levels
+const SCALE = { l: "Disagree", r: "Agree" };
+const LEVELS = ["disagree", "somewhat disagree", "neutral", "somewhat agree", "agree"];
+const STATEMENT = { help: "People ask an app before a person.", together: "We depend on people we never meet.",
+  place: "Contracts count more than background.", decide: "Numbers settle public decisions." };
+
 export const BOOTH = {
   title: "Prediction Booth",
+  variant: "statements",
+  scale: SCALE,
+  levels: LEVELS,
+  gut: "No right answers. Go with your gut.",
   line: QUESTION,
   place: PLACE,
   // The frame: read once, when the survey starts. It is not a question to answer.
@@ -154,4 +171,27 @@ export const BOOTH = {
     "Which terms did you accept this year without reading them?",
     "Which decision should never be left to a model?"
   ]
+};
+
+// ---- the statements card (8 Dec) -----------------------------------------------------------
+// Every question becomes its statement on the one Disagree-Agree scale. The wording of 26 Nov
+// stays under `was`, for the record and for the Rotterdam pilot's note.
+// lead "" : a step read back on the wall is its level word ("Somewhat agree."), not "A country where ...".
+BOOTH.axes.forEach(ax => {
+  ax.was = { q: ax.q, l: ax.l, r: ax.r, steps: ax.steps };
+  Object.assign(ax, { q: STATEMENT[ax.id], l: SCALE.l, r: SCALE.r, steps: LEVELS, lead: "" });
+});
+// the fifth row is a statement on the same scale; agree = hopeful, the same direction as the
+// feeling row it replaces (worried to hopeful), so the feeling colours keep their meaning
+BOOTH.feel.was = { q: BOOTH.feel.q, l: BOOTH.feel.l, r: BOOTH.feel.r };
+// the prediction sentence (js/compose.js): the small sticker is "your prediction, where you feel it is going"
+BOOTH.predict = "Where it is going, you would {where}.";
+Object.assign(BOOTH.feel, { q: "I'm hopeful about where this is going.", l: SCALE.l, r: SCALE.r,
+  // what a dot's colour means, in the keys of the walls
+  key: "I'm hopeful about where this is going: disagree to agree" });
+// a level said back in a sentence, after "you" or "you would": "agree that ...", "neither agree nor disagree that ..."
+export const level = (v, statement) => {
+  const s = statement.replace(/\.$/, "");
+  const said = /^I'm /.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
+  return (v === 3 ? "neither agree nor disagree" : LEVELS[v - 1]) + " that " + said;
 };

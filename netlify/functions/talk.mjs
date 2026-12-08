@@ -64,7 +64,10 @@ const CODE_MIN = 15;         // how long a code shown on screen is good for, in 
 const NEAR = 2;              // how many of the 9 dots may differ from the booth's reading (moved, misread)
 const COLOURS = ["red", "yellow", "green", "blue", "pink", "white"];
 const BOOTH_KEEP = ["id", "no", "at", "updated", "layout", "today", "prediction", "feel", "years",
-  "colours", "wish", "check", "signature", "deleted"];
+  "colours", "wish", "check", "signature", "deleted", "place"];
+// where a booth card was scanned (8 Dec): a key of prediction/cards/places.json, sent by the card
+// reader (server.py --place <key>). A card without one was scanned at ThingsCon.
+const placeOf = c => (typeof c.place === "string" && /^[a-z0-9-]{1,32}$/.test(c.place) ? c.place : null);
 
 const store = () => getStore({ name: "talk", consistency: "strong" });
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
@@ -212,6 +215,7 @@ async function push(req) {
   const old = await s.get(`booth/${c.id}`, { type: "json" });
   // a delete is a line with only {id, deleted}: keep the rest, so the card stays known as deleted
   const rec = c.deleted ? { ...(old || { id: c.id }), deleted: true } : Object.fromEntries(BOOTH_KEEP.filter(k => k in c).map(k => [k, c[k]]));
+  if ("place" in rec && !placeOf(rec)) delete rec.place;
   rec.received = now();
   await s.setJSON(`booth/${c.id}`, rec);
   return json(200, { stored: c.id });
@@ -227,7 +231,7 @@ async function cards() {
   for (const c of comments) if (approved(c, "comment")) said[c.card] = (said[c.card] || 0) + 1;
   const out = [
     ...booth.filter(c => !c.deleted).map(c => ({
-      id: c.id, source: "booth", no: c.no ?? null, at: c.at ?? null, updated: c.updated ?? null, layout: c.layout || "feel",
+      id: c.id, source: "booth", ...(placeOf(c) ? { place: placeOf(c) } : {}), no: c.no ?? null, at: c.at ?? null, updated: c.updated ?? null, layout: c.layout || "feel",
       today: c.today, prediction: c.prediction, feel: c.feel ?? null, wish: c.wish ?? null,
       unsure: [...new Set((c.check || []).map(x => String(x).split(".")[0]).filter(q => /^Q\d$/.test(q)))]
     })),
@@ -428,7 +432,7 @@ async function match(s, b) {
 }
 
 // the holder's own view: no colours (they have the card in their hand)
-const own = c => ({ id: c.id, no: c.no ?? null, at: c.at ?? null, layout: c.layout || "feel", today: c.today, prediction: c.prediction, feel: c.feel ?? null, wish: c.wish ?? null });
+const own = c => ({ id: c.id, ...(placeOf(c) ? { place: placeOf(c) } : {}), no: c.no ?? null, at: c.at ?? null, layout: c.layout || "feel", today: c.today, prediction: c.prediction, feel: c.feel ?? null, wish: c.wish ?? null });
 
 async function mine(req) {
   const id = tokenCard(req);
@@ -479,7 +483,7 @@ async function comment(req) {
 // screen). That never opens B: it links A and B. One side is enough; a pair is stored once (its key
 // is the two ids, sorted); a card is never linked with itself. Links carry no text, so they show at
 // once. After the talk each holder may say which dot they would move ("No, same" is a move of none).
-const pub = c => ({ id: c.id, no: c.no ?? null, layout: c.layout || "feel", today: c.today, prediction: c.prediction, feel: c.feel ?? null });
+const pub = c => ({ id: c.id, ...(placeOf(c) ? { place: placeOf(c) } : {}), no: c.no ?? null, layout: c.layout || "feel", today: c.today, prediction: c.prediction, feel: c.feel ?? null });
 const pairKey = (a, b) => createHash("sha256").update([a, b].sort().join("\n")).digest("hex").slice(0, 32);
 const FIELDS = ["Q1.today", "Q1.prediction", "Q2.today", "Q2.prediction", "Q3.today", "Q3.prediction", "Q4.today", "Q4.prediction", "feel"];
 function getField(c, f) { if (f === "feel") return c.feel ?? null; const [q, k] = f.split("."); return c[k]?.[Number(q.slice(1)) - 1] ?? null; }

@@ -1,0 +1,8 @@
+{
+ "about": "Every place the booth has been. The site wall, the projector and connect/ read this file. key: short, lowercase, used in addresses (wall.html?place=<key>) and by the card reader (server.py --place <key>). name: the short name on buttons and card labels. where and date: the wall's heading. file: the cards exported after the event (cards/<file>), if any. feed: true while its cards arrive live from the booth. Booth cards without a place belong to the default.",
+ "default": "thingscon",
+ "places": [
+  { "key": "rotterdam", "name": "Rotterdam", "where": "Rotterdam, class pilot", "date": "2 Dec 2026", "file": "rotterdam.json", "pilot": true },
+  { "key": "thingscon", "name": "Amsterdam", "where": "ThingsCon, Amsterdam", "date": "11 Dec 2026", "file": "thingscon.json", "feed": true }
+ ]
+}

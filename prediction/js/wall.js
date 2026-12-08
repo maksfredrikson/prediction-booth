@@ -9,8 +9,9 @@
 // screen and keeps it live. On talking.systems the same page opens as the website's wall
 // (wallsite.js); wall.html decides which.
 import { BOOTH as B } from "./content.js";
-import { S, tint as tintOf, FEEL, feelOf, halftone, pile, pileR, question, feeling } from "./piles.js";
+import { S, tint as tintOf, FEEL, feelOf, halftone, pile, pileR, question, feeling, rng } from "./piles.js";
 import { API } from "../talk/config.js";
+import { loadPlaces } from "./places.js";
 
 const P = new URLSearchParams(location.search);
 const SRC = P.get("src") || "http://127.0.0.1:4420/scans.json";
@@ -40,8 +41,13 @@ const TALK = TALK0 === "0" || (DEMO && !TALK0) ? "" : (TALK0 || (API ? location.
 let moved = new Set();   // card ids whose visitor moved dots after a conversation
 let nowOf = new Map();   // card id -> { today[4], prediction[4], feel }: the dots as the card is now, after the talk
 let links = [];          // [[card id, card id]]: cards linked on connect/ (8 Dec), from <talk>/talk/cards
-const PLACE = P.get("place") || "ThingsCon, Amsterdam";
-const DATE = P.get("date") || "11 Dec 2026";
+// ?place=<key> (8 Dec): one place of cards/places.json, only its cards, its heading and date from the
+// file, no choice of places. ?place=<heading> (the older form, e.g. "ThingsCon, Amsterdam") only renames
+// the heading. Without either: the default place of the file (ThingsCon), as before.
+const PLACE0 = P.get("place") || "";
+const PKEY = /^[a-z0-9-]{1,32}$/.test(PLACE0) ? PLACE0 : null;
+let PLACE = (!PKEY && PLACE0) || "ThingsCon, Amsterdam";
+let DATE = P.get("date") || "11 Dec 2026";
 if (P.get("theme") === "light") document.documentElement.dataset.theme = "light";
 
 const $ = id => document.getElementById(id);
@@ -233,6 +239,9 @@ function render(data, mode) {
   $("where").textContent = data.where ?? (demo ? (data.place || "Rotterdam, class pilot") : PLACE);
   $("when").textContent = data.when ?? (demo ? (data.date || "") : DATE);
   $("demo").hidden = !demo || POSTER;
+  const made = cards.some(c => c.demoFeel);
+  $("feel-h").textContent = FEEL.q + (made ? " · demo values, not answered" : "");
+  if (demo) $("demo").textContent = "Sample: Rotterdam class pilot, 2 Dec 2026, answered on the earlier question wording. Not ThingsCon." + (made ? " Last row: demo values." : "");
   $("count").textContent = cards.length;
   $("countLabel").textContent = cards.length === 1 ? "card" : "cards";
   // the poster's one line of detail under the question: place, date, how many cards
@@ -290,16 +299,37 @@ function render(data, mode) {
 }
 
 // ---- data: places -------------------------------------------------------------------------
-// Rotterdam = the class pilot cards (cards/rotterdam.json); the booth's own place (default
-// Amsterdam) = the card reader, live; All = both together; Last = only the newest card.
-// The line at the bottom switches between them (click, or keys 1-4); ?show=rotterdam|here|all|last.
+// The places come from cards/places.json (8 Dec). The pilot place (Rotterdam) = its cards file; a
+// booth place = its cards live: the card reader on this laptop (its own place: ?place=<key>, or the
+// file's default) and the booth cards the website has for that place. NL = every card so far;
+// Last = only the newest card; Online = the answers given on the site. The ⋯ menu switches between
+// them (click, or keys 1, 2, ...); ?show=nl|<key>|here|last|online.
 let liveOnce = false, liveData = null, lostSince = null, pilotData = null, knownLive = null;
 let online = [];   // answers given on the website, from <talk>/talk/cards
 let feedBooth = [];   // the booth's cards as the website has them (the booth pushes each saved card)
-const HERE = (PLACE.split(",").pop() || PLACE).trim();
-// the ⋯ menu (Maks, 6 Dec): NL = every card so far, Rotterdam and the booth's place together, is the default
-const PLACES = [["all", "NL"], ["rotterdam", "Rotterdam"], ["here", HERE], ["last", "Last"], ["online", "Online"]];
+let spots = { default: "thingscon", places: [] };   // cards/places.json
+let hereKey = "thingscon";                          // the booth's own place: the card reader here
+let pilotKey = "rotterdam", PILOTFILE = PILOT;
+let PLACES = [];                                    // the ⋯ menu: [key, name]
+let ONLY = null;                                    // ?place=<key>: that place alone
 let show = ({ nl: "all" })[P.get("show")] || P.get("show") || "all";
+const nameOf = k => spots.places.find(p => p.key === k)?.name || k;
+async function setup() {
+  spots = await loadPlaces();
+  const known = PKEY && spots.places.find(p => p.key === PKEY);
+  const pilot = spots.places.find(p => p.pilot);
+  if (pilot) { pilotKey = pilot.key; if (pilot.file) PILOTFILE = "cards/" + pilot.file; }
+  hereKey = known && !known.pilot ? known.key : spots.default;
+  const here = spots.places.find(p => p.key === hereKey);
+  if (here && !(PLACE0 && !PKEY)) PLACE = here.where || PLACE;
+  if (here && !P.get("date") && !(PLACE0 && !PKEY)) DATE = here.date || DATE;
+  if (show === "here") show = hereKey;
+  if (known) { ONLY = known.key; show = known.key; }
+  else if (PKEY) $("status").textContent = `No place "${PKEY}" in cards/places.json · showing every card`;
+  // the ⋯ menu (Maks, 6 Dec): NL = every card so far, is the default
+  PLACES = [["all", "NL"], ...spots.places.map(p => [p.key, p.name]), ["last", "Last"], ["online", "Online"]];
+  placesLine();
+}
 
 async function get(url, ms) {
   const ctl = new AbortController();
@@ -314,24 +344,38 @@ async function get(url, ms) {
 const stamp = c => Date.parse(c.updated || c.at || "") || 0;
 function view() {
   const sel = show || "all";
-  const pilot = (pilotData?.cards || []).map(c => ({ ...c, place: "Rotterdam" }));
+  // ?demo (8 Dec): the pilot cards asked the years, not the last row. For the demonstration only, each
+  // gets a made-up value there (the same one every time, from its id), and the screen says so. The
+  // published file (cards/rotterdam.json) never carries these.
+  const pilot = (pilotData?.cards || []).map(c => ({ ...c, place: pilotKey,
+    ...(DEMO && c.feel == null ? { feel: 1 + Math.floor(rng(String(c.id) + "demo-feel")() * 5), demoFeel: true } : {}) }));
   // the card reader here first (it is the newest), then what the website has that the reader does not
   const local = (liveData?.cards || []);
   const known = new Set(local.map(c => c.id));
-  const live = [...local, ...feedBooth.filter(c => !known.has(c.id))].filter(c => !c.deleted).map(c => ({ ...c, place: HERE }));
+  // each booth card's place: its own key, else the reader here is this place and the website's are the default
+  const every = [...local.map(c => ({ ...c, place: c.place || hereKey })),
+    ...feedBooth.filter(c => !known.has(c.id)).map(c => ({ ...c, place: c.place || spots.default }))].filter(c => !c.deleted);
+  const live = ONLY ? every.filter(c => c.place === ONLY) : every;
   document.querySelectorAll("#places button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === sel));
-  if (sel === "rotterdam") return [{ ...pilotData, cards: pilot }, "pilot"];
-  if (sel === "here") return [{ cards: live }, "live"];
-  const web = online.map(c => ({ ...c, place: "Online", no: 20000 + (c.no || 0) }));
+  if (sel === pilotKey) return [{ ...pilotData, cards: pilot }, "pilot"];
+  const one = spots.places.find(p => p.key === sel);
+  if (one) return [{ cards: live.filter(c => c.place === sel), ...(sel === hereKey ? {} : { where: one.where, when: one.date }) }, "live"];
+  const web = online.map(c => ({ ...c, place: "online", no: 20000 + (c.no || 0) }));
   if (sel === "online") return [{ cards: web, where: "Online", when: "answered on talking.systems" }, "online"];
-  if (sel === "all") return [{ cards: [...pilot, ...live.map(c => ({ ...c, no: 10000 + (c.no || 0) })), ...web], where: "The Netherlands", when: (web.length ? "Rotterdam, " + HERE + " and online" : "Rotterdam and " + HERE) }, "all"];
+  // NL: the pilot, every booth place in the order of the file, and online
+  const names = [...new Set([pilotKey, ...spots.places.map(p => p.key).filter(k => live.some(c => c.place === k) || k === hereKey)])].map(nameOf);
+  if (web.length) names.push("online");
+  const and = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names.at(-1) : names[0] || "";
+  if (sel === "all") return [{ cards: [...pilot, ...live.map(c => ({ ...c, no: 10000 + (c.no || 0) })), ...web], where: "The Netherlands", when: and }, "all"];
   const newest = (live.length ? live : pilot).slice().sort((a, b) => stamp(b) - stamp(a) || (b.no || 0) - (a.no || 0))[0];
-  return [{ cards: newest ? [newest] : [], where: "The last card", when: newest ? newest.place + (stamp(newest) ? " · " + time(new Date(stamp(newest))) : "") : "" }, "last"];
+  return [{ cards: newest ? [newest] : [], where: "The last card", when: newest ? nameOf(newest.place) + (stamp(newest) ? " · " + time(new Date(stamp(newest))) : "") : "" }, "last"];
 }
 const show_ = () => { const [d, m] = view(); render(d, m); };
 
-(function placesLine() {
+function placesLine() {
   const nav = $("places");
+  // ?place=<key>: one place, nothing to choose
+  if (ONLY) { $("more").hidden = true; return; }
   PLACES.forEach(([k, label], i) => {
     const b = document.createElement("button");
     b.type = "button"; b.dataset.k = k; b.textContent = label; b.title = `key ${i + 1}`;
@@ -348,10 +392,10 @@ const show_ = () => { const [d, m] = view(); render(d, m); };
   nav.addEventListener("click", e => { if (e.target.closest("button")) open(false); });
   addEventListener("click", e => { if (!$("more").contains(e.target)) open(false); });
   addEventListener("keydown", e => { if (e.key === "Escape") open(false); });
-})();
+}
 
 async function tick() {
-  if (!pilotData) { try { pilotData = await get(PILOT, 3000); } catch (e) { pilotData = { cards: [] }; } }
+  if (!pilotData) { try { pilotData = await get(PILOTFILE, 3000); } catch (e) { pilotData = { cards: [] }; } }
   if (DEMO) { $("status").textContent = "Sample cards from the class pilot (?demo)."; show_(); return; }
   try {
     liveData = await get(SRC, 1500);
@@ -416,7 +460,9 @@ async function talk() {
   }
 }
 
-tick();
-if (!DEMO) setInterval(tick, EVERY);
+setup().then(() => {
+  tick();
+  if (!DEMO) setInterval(tick, EVERY);
+});
 talk();
 if (TALK) setInterval(talk, 10000);

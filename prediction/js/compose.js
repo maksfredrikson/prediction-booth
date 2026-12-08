@@ -1,7 +1,10 @@
-// The scenario text. Nothing is generated and there is no network call: the text is assembled from the step
-// descriptions in content.js. Logic taken from the first prototype (narrative.html).
+// The scenario text. Nothing is generated and there is no network call: the text is assembled from content.js.
+// Logic taken from the first prototype (narrative.html). Since 8 Dec (the statements card) today and the
+// prediction say each statement back with its level ("Today you somewhat agree that ..."); the step
+// sentences of 26 Nov no longer print, because they do not all read right next to a statement. The price
+// lines (toLeft / toRight) stay: right still means the same thing.
 // Marks are step numbers 1 to 5, as printed on the paper card.
-import { BOOTH as B } from "./content.js";
+import { BOOTH as B, level } from "./content.js";
 
 // Steps are joined with semicolons, so a semicolon inside a step becomes a comma here.
 export const list = raw => {
@@ -11,8 +14,8 @@ export const list = raw => {
 
 // s = { today: [1-5 x4], prediction: [1-5 x4], feel: 1-5, how they feel about it, 1 = worried, 5 = hopeful }
 export function compose(s) {
-  const step = (a, v) => B.axes[a].steps[v - 1];
-  const today = "You see " + B.place + " today as a country where " + list(s.today.map((v, a) => step(a, v))) + ".";
+  const step = (a, v) => level(v, B.axes[a].q);
+  const today = "Today you " + list(s.today.map((v, a) => step(a, v))) + ".";
 
   const moved = s.prediction.map((v, a) => ({ a, d: v - s.today[a] })).filter(m => m.d !== 0);
   if (moved.length === 0) {

@@ -16,16 +16,21 @@
      The projector at the booth (one screen, no scrolling, live from the card reader): opened from
        the wall server on port 4430 (python3 -m http.server 4430 --bind 127.0.0.1, from the repo), or
        anywhere with ?booth or any projector option. js/wall.js. Its options:
-       ?place=ThingsCon, Amsterdam&date=11 Dec 2026  ?demo=1 (pilot cards)
+       ?place=<key> (one place of cards/places.json, its heading and date from there; on the website
+       this shows that place's cards on the site wall)  ?place=ThingsCon, Amsterdam&date=11 Dec 2026
+       (an older form: the heading as text)  ?demo=1 (pilot cards)
        ?src=<url of scans.json>  ?theme=light  ?every=2 (seconds between checks)
-       ?look=poster  ?layout=rows  ?show=nl|rotterdam|here|last|online (keys 1-5)  ?dots=stack  ?colours=0
+       ?look=poster  ?layout=rows  ?show=nl|<place key>|here|last|online (keys 1-…)  ?dots=stack  ?colours=0
        ?labels=1  ?talk=<base url of the talk server> (conversation counter, rings, online answers)
      ?site opens the website's version anywhere (for checking it locally). -->
 <script>
 (function () {
   var p = new URLSearchParams(location.search), d = document.documentElement;
   var keys = ["booth", "look", "layout", "demo", "src", "every", "show", "dots", "colours", "labels", "talk", "place", "date", "mark"];
-  var booth = !p.has("site") && (location.port === "4430" || keys.some(function (k) { return p.has(k); }));
+  // ?place=<key> (a key of cards/places.json, such as thingscon) is one place on either wall; the
+  // older ?place=ThingsCon, Amsterdam (a heading, not a key) still opens the projector
+  var isKey = /^[a-z0-9-]{1,32}$/.test(p.get("place") || "");
+  var booth = !p.has("site") && (location.port === "4430" || keys.some(function (k) { return p.has(k) && !(k === "place" && isKey); }));
   d.dataset.mode = booth ? "booth" : "site";
   if (booth) document.title = "Prediction Booth · Wall";
   try { if (!booth && localStorage.getItem("prediction-booth-theme") === "light") d.dataset.theme = "light"; } catch (e) {}
@@ -69,7 +74,7 @@
 
 <footer class="bottom">
   <section class="feel" id="feelBox" aria-labelledby="feel-h">
-    <h2 class="sub" id="feel-h">How do you feel about it?</h2>
+    <h2 class="sub" id="feel-h">I'm hopeful about where this is going.</h2>
     <svg class="feel__chart" id="feel" viewBox="0 0 1000 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg>
   </section>
   <section class="wish" id="wishBox" aria-labelledby="wish-h" hidden>
@@ -80,7 +85,7 @@
   <section class="key" aria-label="How to read">
     <div class="key__row"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" class="today"/></svg><span>today · big sticker, below the line</span></div>
     <div class="key__row"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="10" class="pred"/></svg><span>where it is going · small sticker, above the line</span></div>
-    <div class="key__row" id="keyColours"><span class="key__colours" aria-hidden="true"><i style="background:#e4572e"></i><i style="background:#f0a35e"></i><i style="background:#bdb5a6"></i><i style="background:#7fa8e0"></i><i style="background:#3b7ddb"></i></span><span>colour · how they feel about it, worried to hopeful</span></div>
+    <div class="key__row" id="keyColours"><span class="key__colours" aria-hidden="true"><i style="background:#e4572e"></i><i style="background:#f0a35e"></i><i style="background:#bdb5a6"></i><i style="background:#7fa8e0"></i><i style="background:#3b7ddb"></i></span><span id="keyColoursText">colour · I'm hopeful about where this is going: disagree to agree</span></div>
     <div class="key__row"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 20 H30" class="arrow"/><path d="M26 11 L36 20 L26 29 Z" class="arrowhead"/></svg><span>the room's shift</span></div>
     <div class="status muted" id="status">Starting…</div>
   </section>

@@ -2,7 +2,7 @@
 // of its dots, as on the paper card (js/hist.js), with its name. A card opens to its text and to its
 // dots on the four questions. Two come from the zine; three are the edges and the middle of the
 // scale. Nobody gave these answers: they have a prediction (the small dot) and no "today".
-import { BOOTH as B } from "./content.js";
+import { BOOTH as B, level } from "./content.js";
 import { list } from "./compose.js";
 import { el } from "./dots.js";
 import { cardRows } from "./hist.js";
@@ -31,7 +31,7 @@ function open(k) {
   const read = el("div", "stack");
   const words = el("div", "stack stack--s text");
   if (pr.text) words.append(el("p", "muted", pr.text));
-  words.append(el("p", "lead", "A country where " + list(pr.pred.map((v, a) => B.axes[a].steps[v - 1])) + "."));
+  words.append(el("p", "lead", "On the statements it would " + list(pr.pred.map((v, a) => level(v, B.axes[a].q))) + "."));
   read.append(words, cardRows(cardOf(k), { feel: false }));
   body.append(read);
   dialog.append(head, body);

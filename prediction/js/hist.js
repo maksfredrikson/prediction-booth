@@ -77,7 +77,7 @@ export function describe(cards, B = BOOTH) {
   if (cards.length === 1) {
     const c = cards[0];
     return B.axes.map((a, i) => `${sentence(a.q)} Today step ${c.today?.[i] ?? "none"}, going to step ${c.prediction?.[i] ?? "none"} of ${n}, from ${a.l} to ${a.r}.`).join(" ")
-      + (feelOf(c, B.feel) ? ` Feeling: step ${feelOf(c, B.feel)} of ${B.feel.stops}, from ${B.feel.l} to ${B.feel.r}.` : "");
+      + (feelOf(c, B.feel) ? ` ${B.feel.q} ${B.levels?.[feelOf(c, B.feel) - 1] || "Step " + feelOf(c, B.feel)}.` : "");
   }
   return cards.length + " cards. " + summarise(cards, B).rows.filter(r => r.kind === "axis").map(r =>
     `${sentence(r.q)} ${r.moves.right} move toward ${r.r}, ${r.moves.same} stay, ${r.moves.left} move toward ${r.l}.`).join(" ");

@@ -9,7 +9,7 @@
 import { compose, titleOf } from "./compose.js";
 import { el } from "./dots.js";
 import { distribution, cardRows, keyline, ownCards } from "./hist.js";
-import { PLACES, talk, loadCards, detail, label } from "./cards.js";
+import { PLACES, talk, loadCards, detail, label, placeFor } from "./cards.js";
 import { API } from "../talk/config.js";
 
 const $ = id => document.getElementById(id);
@@ -23,18 +23,23 @@ const mine = new Set(P0.get("mine") ? [P0.get("mine")] : []);
 const yours = new Set(mine);
 try { const id = JSON.parse(localStorage.getItem("talking-systems-card") || "null")?.card?.id; if (id) yours.add(id); } catch (e) {}
 // (?show and the wall's other options open the projector instead: see wall.html)
-let place = mine.size ? "online" : null;
+// ?place=<key> (8 Dec): only that place's cards, a key of cards/places.json ("rotterdam", "thingscon",
+// "online"); no choice of places then. Shown even while it has no cards yet.
+const ONE = /^[a-z0-9-]{1,32}$/.test(P0.get("place") || "") ? P0.get("place") : null;
+let place = ONE || (mine.size ? "online" : null);
 
 function show() {
   const live = PLACES.slice(1).filter(p => p.cards.length);
-  if (!place || !PLACES.find(p => p.k === place)?.cards.length) place = live.length > 1 ? "all" : live[0]?.k || "all";
+  const fixed = ONE && PLACES.some(p => p.k === ONE);
+  if (fixed) place = ONE;
+  else if (!place || !PLACES.find(p => p.k === place)?.cards.length) place = live.length > 1 ? "all" : live[0]?.k || "all";
   const P = PLACES.find(p => p.k === place);
 
-  // the places line: hidden while there is only one place to show
+  // the places line: hidden while there is only one place to show, or one was asked for
   const nav = $("places");
   nav.textContent = "";
-  nav.hidden = live.length < 2;
-  if (live.length > 1) [PLACES[0], ...live].forEach(p => {
+  nav.hidden = fixed || live.length < 2;
+  if (!fixed && live.length > 1) [PLACES[0], ...live].forEach(p => {
     const b = el("button", "", p.name);
     b.type = "button";
     b.setAttribute("aria-pressed", p.k === place ? "true" : "false");
@@ -60,7 +65,7 @@ function show() {
 function words(P) {
   const list = [
     ...P.cards.filter(c => c.because).map(c => ({ text: c.because, who: label(c) })),
-    ...(P.k === "all" || P.k === "booth" ? talk.words.map(w => ({ text: w.text, who: "After a conversation" })) : [])
+    ...(P.k === "all" || P.feed ? talk.words.map(w => ({ text: w.text, who: "After a conversation" })) : [])
   ];
   $("words").hidden = !list.length;
   $("wordlist").replaceChildren(...list.map(w => { const li = el("li"); li.append(el("q", "", w.text), el("span", "muted", " · " + w.who)); return li; }));
@@ -71,9 +76,11 @@ const said = c => (c.comments ? " · " + c.comments + (c.comments === 1 ? " comm
 function grid(P) {
   const box = $("grid");
   box.textContent = "";
-  const rot = P.cards.some(c => c.source === "rotterdam"), booth = P.cards.some(c => c.source === "booth");
-  $("cards-note").textContent = (rot ? "8 cards from a class pilot in Rotterdam, 2 Dec. " : "")
-    + (booth ? "The Amsterdam cards were scanned at the booth at ThingsCon, 11 Dec 2026. " : "")
+  const rot = P.cards.some(c => c.source === "rotterdam");
+  // one line per booth place shown: "The Amsterdam cards were scanned at the booth at ThingsCon, 11 Dec 2026."
+  const booths = PLACES.slice(1).filter(p => !p.pilot && p.k !== "online" && p.cards.length && P.cards.some(c => p.cards.includes(c)));
+  $("cards-note").textContent = (rot ? "8 cards from a class pilot in Rotterdam, 2 Dec, answered on the earlier question wording and shown here on the statements for demonstration. " : "")
+    + booths.map(p => "The " + p.name + " cards were scanned at the booth at " + [(p.where || "").split(",")[0], p.date].filter(Boolean).join(", ") + ". ").join("")
     + "Open a card to read it, or to leave a comment for whoever filled it in.";
   P.cards.forEach(c => {
     const b = el("button", "cardtile");
@@ -101,7 +108,9 @@ function open(c) {
   const t = el("div", "stack stack--s");
   const h = el("h2", "big big--s", titleOf(c));
   h.id = "card-title";
-  const when = c.source === "rotterdam" ? " · 2 Dec 2026" : c.source === "booth" ? " · ThingsCon, 11 Dec 2026" : "";
+  // the date line: the pilot's date, or the booth's event and date ("ThingsCon, 11 Dec 2026")
+  const at = placeFor(c);
+  const when = !at || at.k === "online" ? "" : " · " + (at.pilot ? [at.date] : [(at.where || "").split(",")[0], at.date]).filter(Boolean).join(", ");
   t.append(el("div", "kicker", label(c) + (yours.has(c.id) ? " · yours" : "") + when), h);
   head.append(t, close);
 
@@ -110,7 +119,8 @@ function open(c) {
   const notes = el("div", "stack stack--s");
   if (c.source === "rotterdam" || c.source === "booth") {
     notes.append(el("p", "muted", "As read by the card reader" + (c.unsure?.length ? ". It was unsure about " + c.unsure.map(q => "question " + q.slice(1)).join(", ") + "." : ".")));
-    if (c.years) notes.append(el("p", "muted", "This card asked the years instead of the feeling: " + c.years + " years."));
+    if (c.source === "rotterdam") notes.append(el("p", "muted", "This card answered the earlier question wording on 2 Dec. It is shown on the statements for demonstration: a dot keeps its place, because each statement names what the right end meant then."));
+    if (c.years) notes.append(el("p", "muted", "This card asked the years instead of the last row: " + c.years + " years."));
   }
   if (c.because) notes.append(el("p", "", "“" + c.because + "”"));
   if (talk.moved.has(c.id)) notes.append(el("p", "muted", "After a conversation, its visitor moved some dots: the rings show where they were, the dotted lines where they are now."));

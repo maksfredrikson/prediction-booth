@@ -1,7 +1,8 @@
 # talking.systems · Prediction Booth
 
-Where is technology taking the Netherlands? A visitor marks on four questions how they see the
-country today and where they think it is going, and how they feel about it. Since 6 Dec the booth
+Where is technology taking the Netherlands? A visitor marks on four statements, from disagree to
+agree, how they see the country today and where they think it is going, and on a fifth how hopeful
+they are about where it is going. Since 6 Dec the booth
 prints nothing: visitors put stickers on a paper card, the card reader scans it, the wall shows it,
 and later the card's QR code leads to talking.systems/connect, where the visitor opens their card. The
 site shows every card on the wall (on the wall page since 7 Dec as one block per card, see "The
@@ -136,9 +137,9 @@ python3 -m http.server 4430 --bind 127.0.0.1    # from the repository's root, on
 
 then http://127.0.0.1:4430/prediction/wall.html?look=poster. It also opens as the projector anywhere when the
 address carries `?booth` or any projector option: `?look=poster` (the minimal look Maks chose, 6 Dec),
-`?labels=1` (the poster with its words), `?layout=rows`, `?demo=1` (the pilot cards only), `?show=nl|rotterdam|here|last|online`
-(keys 1-5; the ⋯ menu on the poster), `?src=<scans.json>`, `?every=2`, `?dots=stack`, `?colours=0`, `?theme=light`,
-`?place=…&date=…`, `?mark=wish`, `?talk=<base>` (where the live feed is; default
+`?labels=1` (the poster with its words), `?layout=rows`, `?demo=1` (the pilot cards only), `?show=nl|<place key>|here|last|online`
+(keys 1, 2, …; the ⋯ menu on the poster lists NL, every place in `cards/places.json`, Last and Online), `?src=<scans.json>`, `?every=2`, `?dots=stack`, `?colours=0`, `?theme=light`,
+`?place=<key>` (one place only, see "Add a location"; the older `?place=ThingsCon, Amsterdam&date=…` only renames the heading), `?mark=wish`, `?talk=<base>` (where the live feed is; default
 https://talking.systems, `?talk=0` for none, none with `?demo`). From the feed: the conversation counter,
 rings on moved cards, the online answers as their own place, and the booth's cards when the card reader on
 this MacBook is not running (the reader's own cards come first). Anywhere else (talking.systems) it opens as the **website's wall**;
@@ -157,6 +158,45 @@ on each of the five steps, and a single card as its dots (the wall's card tiles 
 project page's row of cards, scenarios, the card page).
 It draws at the page's own size in CSS pixels and redraws when the width changes. It knows no colour:
 every mark is ink.
+
+## Add a location
+
+Every place the booth has been is one entry in **`prediction/cards/places.json`**; the website's wall,
+the projector and connect/ read it (`js/places.js`). With no place given everything works as before:
+the file's default is ThingsCon, and a booth card that carries no place belongs to it.
+
+1. Add the place to `prediction/cards/places.json`: a `key` (short, lowercase, hyphens: `utrecht-library`),
+   a `name` for buttons and card labels (`Utrecht`), `where` and `date` for the wall's heading, and
+   `"feed": true`. Commit it; the push publishes it (one deploy).
+2. Start the card reader with `--place <key>` next to the talk options, so each card it pushes is filed
+   under that place (`server.py --place utrecht-library --talk-url https://talking.systems --talk-token …`).
+   (Asked of the card reader on 8 Dec; until it has the option, its cards go to the default place.)
+3. Open the wall for that place only: on the booth laptop, with the wall server on port 4430 running,
+   http://127.0.0.1:4430/prediction/wall.html?look=poster&place=<key> (the projector); on the website,
+   https://talking.systems/prediction/wall.html?place=<key> (the site wall, that place's cards only).
+
+For ThingsCon on Maks's laptop: start the wall server (`python3 -m http.server 4430 --bind 127.0.0.1`, from
+the repository's root) and the card reader, then open
+http://127.0.0.1:4430/prediction/wall.html?look=poster&place=thingscon for ThingsCon alone, or
+http://127.0.0.1:4430/prediction/wall.html?look=poster for every card with the ⋯ menu (NL, Rotterdam,
+Amsterdam, Last, Online). The talk server keeps a card's `place` (a key: `a-z`, `0-9`, `-`, up to 32) and
+returns it in `/talk/cards`. A key the file does not list yet still shows on the site, under its key.
+After the event, `tools/export-booth.py` writes the place's cards file; add it as `"file"` in the entry.
+
+## The statements (8 Dec)
+
+The site uses the wording of the statements card in the print set
+(`s3/prototypes/thingscon-card/statements.js`): four statements and "I'm hopeful about where this is
+going.", each on one scale, Disagree to Agree, with five levels (disagree, somewhat disagree, neutral,
+somewhat agree, agree). `js/content.js` is the one source; the question wording of 26 Nov stays there
+under `was`. A step read back (the card's text, the survey, scenarios, connect/) is its level said with
+the statement ("you somewhat agree that numbers settle public decisions"); the step sentences of 26 Nov
+no longer print. The price lines (`toLeft`, `toRight`) and card titles are as before. Each statement
+names what the old right end meant, so stored answers keep their place and nothing is remapped.
+**Rotterdam as a demo:** the 8 pilot cards (2 Dec) answered the earlier wording and show on the
+statements for demonstration, as the site says next to them. They asked the years, not the last row:
+only the projector's `?demo=1` gives them made-up values there, the same each time, labelled "demo
+values, not answered" on screen; `cards/rotterdam.json` never carries them.
 
 ## From the booth to the site
 
