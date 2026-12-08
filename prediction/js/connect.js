@@ -105,7 +105,7 @@ async function call(method, path, body, token) {
   try { j = await r.json(); } catch (e) {}
   return { status: r.status, ok: r.ok, j: j || {} };
 }
-const label = c => "Amsterdam " + String(c.no ?? "").padStart(3, "0");
+const label = c => (/^test-/.test(c.id || "") ? "Test card " + (c.no ?? "") : "Amsterdam " + String(c.no ?? "").padStart(3, "0"));
 
 // ---- 1. the page opens on the camera; a phone that remembers a card opens that card ---------
 function start() {
@@ -236,12 +236,30 @@ function noCamera() {
     actions(button("Can't scan? Tap your dots instead", "linkbtn", () => copy())));
 }
 
+// The reader is set for the booth card, whose fifth row is the feeling. If it cannot line that up,
+// it tries the pilot card of 2 Dec (a years line as the fifth row). A picture with no outline (the
+// phone's camera app) where the card fills the whole frame has no edges to find: then the whole
+// picture is taken as the card. The first read that lines up wins.
+async function readAny(mod, canvas, guide) {
+  const whole = [[0, 0], [canvas.width, 0], [canvas.width, canvas.height], [0, canvas.height]];
+  const tries = [[guide, "feel"], [guide, "years"]];
+  if (!guide) tries.push([whole, "feel"], [whole, "years"]);
+  let r = null;
+  try {
+    for (const [g, layout] of tries) {
+      if (mod.configure) mod.configure({ layout });
+      r = await mod.readCard(canvas, g ? { guide: g, noThrow: true } : { noThrow: true });
+      if (r && r.ok !== false) break;
+    }
+  } finally { if (mod.configure) mod.configure({ layout: "feel" }); }
+  return r;
+}
+
 async function readFrame(canvas, guide) {
   mount(head("Step 1 of 2", "Reading your card..."), el("p", "muted", "This takes a few seconds. The picture stays on this phone."));
   let raw;
   try {
-    const mod = await loadReader();
-    raw = await mod.readCard(canvas, guide ? { guide } : {});
+    raw = await readAny(await loadReader(), canvas, guide);
   } catch (e) { raw = null; }
   // no read: the reader failed, or it could not line up the card's printed dots (ok: false), when
   // its dots may be a whole row off. Nothing is filled in from it.

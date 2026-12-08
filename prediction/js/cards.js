@@ -63,7 +63,9 @@ export async function loadCards(bust) {
 
 // a card's name on the site: its place and its number
 const pad3 = n => String(n).padStart(3, "0");
-export const label = c => (c.source === "rotterdam" ? "Rotterdam " + c.no
+// test cards (ids test-1, test-2, ...; pushed by hand to try the whole flow, deleted before the booth)
+export const label = c => (/^test-/.test(c.id || "") ? "Test card " + (c.no ?? "")
+  : c.source === "rotterdam" ? "Rotterdam " + c.no
   : c.source === "online" ? "Online " + pad3(c.no || 0)
   : "Amsterdam " + pad3(c.no || 0));
 

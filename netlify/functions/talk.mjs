@@ -423,7 +423,8 @@ async function comment(req) {
   else {
     const c = (await s.get(`booth/${card}`, { type: "json" })) || (await s.get(`online/${card}`, { type: "json" }));
     if (!c || c.deleted || c.consent === false) return json(404, { error: "no such card" });
-    label = (card.startsWith("o-") ? "Online " : "Amsterdam ") + String(c.no ?? "").padStart(3, "0");
+    label = card.startsWith("test-") ? "Test card " + (c.no ?? "")
+      : (card.startsWith("o-") ? "Online " : "Amsterdam ") + String(c.no ?? "").padStart(3, "0");
   }
   const minute = now().slice(0, 16);
   const [{ blobs: recent }, { blobs: stored }] = await Promise.all([s.list({ prefix: `crate/${minute}/` }), s.list({ prefix: "comment/" })]);
