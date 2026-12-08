@@ -47,21 +47,21 @@ button, input { font: inherit; color: inherit; }
 .add::before, .add::after { content: ""; position: absolute; left: 50%; top: 50%; width: 38%; height: 2px; background: currentColor; transform: translate(-50%, -50%); }
 .add::after { transform: translate(-50%, -50%) rotate(90deg); }
 .add:hover { transform: scale(1.06); }
-/* the sticker changes colour from time to time (8 Dec, Maks): the six sticker colours of the paper card
-   (the same as on Connect), each held about four seconds; the plus stays dark on every one. Still, in
-   ink, for anyone who asks for less motion. */
+/* the sticker changes colour from time to time (8 Dec, Maks): the sticker colours of the paper card,
+   white, red, yellow, green, blue (no pink: Maks, 8 Dec), each held about four seconds; the plus stays
+   dark on every one. Still, in ink, for anyone who asks for less motion. */
 @media (prefers-reduced-motion: no-preference) {
-  .add:not([aria-current="page"]) { color: #10100e; animation: add-colours 24s infinite; }
+  .add:not([aria-current="page"]) { color: #10100e; animation: add-colours 20s infinite; }
 }
 @keyframes add-colours {
-  0%, 14% { background: #f3efe6; }
-  17%, 31% { background: #e8483b; }
-  34%, 47% { background: #f4c22f; }
-  50%, 64% { background: #3cae5c; }
-  67%, 81% { background: #3b80db; }
-  84%, 97% { background: #f07db3; }
+  0%, 17% { background: #f3efe6; }
+  20%, 37% { background: #e8483b; }
+  40%, 57% { background: #f4c22f; }
+  60%, 77% { background: #3cae5c; }
+  80%, 97% { background: #3b80db; }
   100% { background: #f3efe6; }
 }
+
 .add:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .add[aria-current="page"] { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 

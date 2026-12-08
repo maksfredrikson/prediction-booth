@@ -236,7 +236,7 @@ it first, the project page, connect/, scenarios and about the same evening): Gei
 Mono for labels and numbers (two variable files in `fonts/`, served from the site, SIL OFL 1.1, see
 `fonts/README.md`), a spacing scale and a grid, one ink on a dark ground (dark only since 8 Dec: the light/dark switch gave its place to Connect, a big
 round sticker with a plus at the end of the navigation, on the right across both lines on a phone, which
-cycles through the six sticker colours, still for anyone who asks for less motion) and no other colour. Today is a big halftone dot, the prediction a
+cycles through white, red, yellow, green and blue (no pink), still for anyone who asks for less motion) and no other colour. Today is a big halftone dot, the prediction a
 small solid one. The only colours on the site are the six sticker colours on connect/, shown to a
 card's holder as their key.
 
