@@ -168,15 +168,20 @@ the file's default is ThingsCon, and a booth card that carries no place belongs 
 1. Add the place to `prediction/cards/places.json`: a `key` (short, lowercase, hyphens: `utrecht-library`),
    a `name` for buttons and card labels (`Utrecht`), `where` and `date` for the wall's heading, and
    `"feed": true`. Commit it; the push publishes it (one deploy).
-2. Start the card reader with `--place <key>` next to the talk options, so each card it pushes is filed
-   under that place (`server.py --place utrecht-library --talk-url https://talking.systems --talk-token …`).
-   (Asked of the card reader on 8 Dec; until it has the option, its cards go to the default place.)
+2. Start the card reader with `--place <key>`, so each card it scans and pushes carries that place (in
+   `s3/prototypes/card-reader`, with the venv's Python, which has OpenCV):
+   `../../data/.venv/bin/python server.py --data ~/booth-data-<key> --place <key> --talk-url https://talking.systems --talk-token "$TALK_PUSH_TOKEN"`.
+   The reader refuses a key outside `a-z`, `0-9`, `-` (up to 32); a rescan keeps the card's first place.
+   Without `--place` its cards carry no place and count as ThingsCon, as before.
+   `$TALK_PUSH_TOKEN` holds the booth key (`BOOTH_KEY`), set in the shell by Maks.
 3. Open the wall for that place only: on the booth laptop, with the wall server on port 4430 running,
    http://127.0.0.1:4430/prediction/wall.html?look=poster&place=<key> (the projector); on the website,
    https://talking.systems/prediction/wall.html?place=<key> (the site wall, that place's cards only).
 
 For ThingsCon on Maks's laptop: start the wall server (`python3 -m http.server 4430 --bind 127.0.0.1`, from
-the repository's root) and the card reader, then open
+the repository's root) and the card reader
+(`../../data/.venv/bin/python server.py --data ~/booth-data-thingscon --place thingscon --talk-url https://talking.systems --talk-token "$TALK_PUSH_TOKEN"`,
+in `s3/prototypes/card-reader`), then open
 http://127.0.0.1:4430/prediction/wall.html?look=poster&place=thingscon for ThingsCon alone, or
 http://127.0.0.1:4430/prediction/wall.html?look=poster for every card with the ⋯ menu (NL, Rotterdam,
 Amsterdam, Last, Online). The talk server keeps a card's `place` (a key: `a-z`, `0-9`, `-`, up to 32) and
