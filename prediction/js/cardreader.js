@@ -13,13 +13,25 @@
 // ---------- card geometry (card.js) ----------
 const CARD_W = 105, CARD_H = 148, CW = 91 / 61, U = 3.224;
 export const DOT_X = [4, 17, 30, 43, 56].map(c => 7 + (c + 0.5) * CW);
-export const ROW_Y = [8, 16, 24, 32, 40].map(r => 7 + (r - 0.5) * U);
+// Two printings of the rows (same columns). Each card is matched to the one its printed dots fit;
+// ROW_Y then holds that card's rows while it is read (as reader.py).
+const ROWS = {
+  "6dec": [8, 16, 24, 32, 40].map(r => 7 + (r - 0.5) * U),       // card.js, the pilot, the 6-8 Dec PDFs: 25.8 apart
+  "8dec": [0, 1, 2, 3, 4].map(i => 30.74 + i * 18.7365),         // Maks's Figma template (8 Dec): 18.7 apart
+};
+export const ROW_Y = [...ROWS["6dec"]];
 const YEAR_LABELS = [5, 10, 15, 20, 25, 30];
 const YEAR_X = [5, 14, 24, 34, 44, 54].map((c, i) => 7 + (c + String(YEAR_LABELS[i]).length / 2) * CW);
 export const COLOURS = ["red", "yellow", "green", "blue", "pink", "white"];
 const S = 8, W = CARD_W * S, H = CARD_H * S;                   // flattened card: 8 px/mm, 840 x 1184
-const GRID4 = [], GRID5 = [];                                   // printed dots: Q1-Q4 (+ the feeling row)
-for (let r = 0; r < 5; r++) for (const x of DOT_X) { if (r < 4) GRID4.push([x, ROW_Y[r]]); GRID5.push([x, ROW_Y[r]]); }
+const GRIDS = {};                                               // printed dots: Q1-Q4 (+ the feeling row)
+for (const [k, rows] of Object.entries(ROWS)) {
+  const g4 = [], g5 = [];
+  for (let r = 0; r < 5; r++) for (const x of DOT_X) { if (r < 4) g4.push([x, rows[r]]); g5.push([x, rows[r]]); }
+  GRIDS[k] = { g4, g5 };
+}
+let GRID4 = GRIDS["6dec"].g4, GRID5 = GRIDS["6dec"].g5;
+function useRows(k) { ROW_Y.splice(0, 5, ...ROWS[k]); GRID4 = GRIDS[k].g4; GRID5 = GRIDS[k].g5; }
 
 let STICKER_MM = [18, 12], SIZE_CUT_MM = 15, LAYOUT = "feel";
 export function configure({ stickerMM, layout } = {}) {
@@ -446,6 +458,20 @@ function affineResample(im, A, m = 0) {                          // g(p) = f(lin
 // The booth card's feeling row has the same five dots as the questions: using it as a fifth row of
 // anchors keeps the fit from slipping one row when the title is out of view.
 function alignToDots(flat, m = 0, layout = "feel", wide = false) {
+  let best = null;
+  for (const rows of layout === "feel" ? ["8dec", "6dec"] : ["6dec"]) {
+    useRows(rows);
+    const [g, info] = alignToRows(flat, m, layout, wide);
+    info.rows = rows;
+    // the rows the dots fit best: aligned first, then more dots matched, then the smaller error
+    const score = [info.aligned ? 1 : 0, info.dots || 0, -(info.dot_error_mm ?? 99)];
+    if (!best || score[0] > best.score[0] || (score[0] === best.score[0] && (score[1] > best.score[1] || (score[1] === best.score[1] && score[2] > best.score[2]))))
+      best = { score, rows, g, info };
+  }
+  useRows(best.rows);
+  return [best.g, best.info];
+}
+function alignToRows(flat, m, layout, wide) {
   const cands = [], tried = [], GRID = layout === "feel" ? GRID5 : GRID4;
   const gm = [GRID.reduce((a, g) => a + g[0], 0) / GRID.length, GRID.reduce((a, g) => a + g[1], 0) / GRID.length];
   for (const turned of [false, true]) {
@@ -463,15 +489,22 @@ function alignToDots(flat, m = 0, layout = "feel", wide = false) {
     const s1 = Math.sqrt(tr / 2 + disc), s2 = Math.sqrt(Math.max(tr / 2 - disc, 0));
     const ox = A[0][2] + (a - 1) * gm[0] + b * gm[1], oy = A[1][2] + c * gm[0] + (d - 1) * gm[1];
     const lim = wide ? 26 : 12;
-    if (!(pairs >= (layout === "feel" ? 12 : 10) && err < 1.5 && Math.abs(s1 - 1) < 0.12 && Math.abs(s2 - 1) < 0.12 && Math.abs(ox) < lim && Math.abs(oy) < lim)) continue;
+    // found by its edges the grid cannot slip a row (lim 12 mm), so fewer dots will do: on the 8 Dec card
+    // the 18 mm stickers on rows 18.7 mm apart hide more of them
+    if (!(pairs >= (layout === "feel" ? (wide ? 12 : 9) : 10) && err < 1.5 && Math.abs(s1 - 1) < 0.12 && Math.abs(s2 - 1) < 0.12 && Math.abs(ox) < lim && Math.abs(oy) < lim)) continue;
     const g = affineResample(f, A, m);
     // the title line "PREDICTION BOOTH" must show at the top: thin print, a few % of its band
     // (a shadow edge or glare filling the band is not a title)
-    const t = printInk(g, 6.5, 10.5, 7, 35, inkMask(g));
-    cands.push({ title: Math.round((t >= 0.006 && t <= 0.35 ? t : 0) * 1000) / 1000, raw_title: +t.toFixed(3), turned, g, pairs, err });
+    // the title fills the left of the top line only; upside down, the 8 Dec card's Likert words (under
+    // row 5) fill that line left and right alike, so the right side is subtracted
+    const gm2 = inkMask(g), tl = printInk(g, 6.5, 10.5, 7, 35, gm2), tr2 = printInk(g, 6.5, 10.5, 40, 98, gm2), t = tl - tr2;
+    cands.push({ title: Math.round((tl >= 0.006 && tl <= 0.35 && tl >= 2.5 * tr2 ? t : 0) * 1000) / 1000, raw_title: +t.toFixed(3), turned, g, pairs, err,
+                 // found by its edges: the right way up needs little shift (upside down, the 8 Dec card's grid lands
+                 // 11.6 mm off). With only the outline (wide) the shift says nothing, and the title decides.
+                 shiftBin: wide ? 0 : Math.floor(Math.hypot(ox, oy) / 5) });
   }
   tried.push({ titles: cands.map(c => [c.turned, c.raw_title]) });
-  cands.sort((x, y) => y.title - x.title || (x.turned - y.turned));
+  cands.sort((x, y) => (y.title > 0) - (x.title > 0) || x.shiftBin - y.shiftBin || y.title - x.title || (x.turned - y.turned));
   if (!cands.length || !cands[0].title) return [m ? affineResample(flat, [[1, 0, 0], [0, 1, 0]], m) : flat, { turned: false, dots: 0, aligned: false, tried }];
   const c = cands[0];
   return [c.g, { turned: c.turned, dots: c.pairs, dot_error_mm: Math.round(c.err * 100) / 100, aligned: true, title_ink: c.title, tried, titles: cands.map(x => [x.turned, x.title]) }];
@@ -625,7 +658,7 @@ function readCardLayout(circles, cut, layout) {
   for (const c of circles) {
     const [r, dy] = nearest(c.y - shift, ROW_Y);
     c.size = c.d >= cut ? "big" : "small";
-    if (Math.abs(dy) < 13) { c.row = r; rows[r].push(c); } else { c.row = null; res.flags.push(`sticker at ${c.x.toFixed(0)},${c.y.toFixed(0)} mm is on no row`); }
+    if (Math.abs(dy) < 0.5 * (ROW_Y[1] - ROW_Y[0])) { c.row = r; rows[r].push(c); } else { c.row = null; res.flags.push(`sticker at ${c.x.toFixed(0)},${c.y.toFixed(0)} mm is on no row`); }
   }
   for (let r = 0; r < 4; r++) {
     const cs = rows[r];
@@ -739,7 +772,7 @@ function publicRead(res) {
     colours: { today: qs.map(q => q.today_colour), prediction: qs.map(q => q.prediction_colour), feel: fe ? fe.colour : null },
     check,
     notes: Object.fromEntries([...qs.map(q => ["Q" + q.q, q.notes]), ...(fe ? [["feel", fe.notes]] : [])].filter(([, n]) => n.length)),
-    dark_card: res.dark_card, found: res.found,
+    dark_card: res.dark_card, found: res.found, rows: res.grid.rows,
     questions: qs, years: res.years || null
   };
   return out;
