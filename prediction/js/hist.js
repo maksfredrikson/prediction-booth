@@ -249,7 +249,7 @@ function rest(row, first) {
   const box = document.createDocumentFragment();
   // the counts of who moved which way are not printed under the chart since 8 Dec (Maks: too much detail);
   // the shift above the chart and the step read on hover stay
-  if (first) box.append(H("span", "q__hint", "Point at a step, or tap it, to read what it stands for."));
+  // and no hint under the first chart since 10 Dec (Maks: remove "Point at a step, or tap it, ...")
   return box;
 }
 function read(row, s) {
