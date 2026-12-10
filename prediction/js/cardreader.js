@@ -634,6 +634,8 @@ function sizeCut(all) {
 
 // ---------- 5. snap to the grid ----------
 const colourName = c => (c.colour === "pale" ? "white" : c.colour);
+// Row 5: one sticker of either size is the answer (Maks, 10 Dec: "Any one sticker."). Several: CHECK,
+// value = the one small sticker if exactly one, else the most common dot (the lower on a tie).
 function readFeel(cs) {
   cs = [...cs].sort((a, b) => a.x - b.x);
   for (const c of cs) { const [i, dx] = nearest(c.x, DOT_X); c.step = i + 1; c.dx = dx; }
@@ -646,7 +648,6 @@ function readFeel(cs) {
   fe.value = pick.step; fe.colour = colourName(pick);
   if (cs.length > 1) { fe.confidence = "low"; fe.notes.push(`${cs.length} stickers on the feeling row`); }
   if (cs.some(c => Math.abs(c.dx) > 6)) { fe.confidence = "low"; fe.notes.push("feeling sticker between two dots"); }
-  if (pick.size === "big") fe.notes.push("big sticker on the feeling row");
   return fe;
 }
 function readCardLayout(circles, cut, layout) {
