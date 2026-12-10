@@ -1,6 +1,6 @@
 # talking.systems · Prediction Booth
 
-Where is technology taking the Netherlands? A visitor marks on four statements, from disagree to
+Where is technology taking society? (the Netherlands until 10 Dec) A visitor marks on four statements, from disagree to
 agree, how they see the country today and where they think it is going, and on a fifth how hopeful
 they are about where it is going. Since 6 Dec the booth
 prints nothing: visitors put stickers on a paper card, the card reader scans it, the wall shows it,

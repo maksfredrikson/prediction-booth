@@ -14,7 +14,8 @@
 // To run the booth for another country, change these three things and nothing else.
 const PLACE = "the Netherlands";
 // The question line under the title. Also the first line read when the survey starts.
-const QUESTION = "Where is technology taking " + PLACE + "?";
+// 10 Dec (Maks): "Where is technology taking society?", no longer the country by name
+const QUESTION = "Where is technology taking society?";
 // One line per question of what is already happening in this country (drafts).
 const ALREADY = [
   "Some GP practices now sort your request with an app before a person reads it.",
