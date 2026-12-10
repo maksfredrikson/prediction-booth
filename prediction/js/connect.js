@@ -267,7 +267,7 @@ function noCamera() {
     theirs() ? head("Connect", "Connect with their card") : head("Your card", "Connect your card"),
     theirs()
       ? el("p", "lead", "Take a picture of their card to link it with yours. You won't see their comments, and they won't see yours.")
-      : el("p", "lead", "Scan your card to see it. Scan someone else's to connect. Your colours stay private: they are the key to your card."),
+      : el("p", "lead", "Scan your card to read it. Scan someone else's to connect. Your colours stay private: they are the key to your card."),
     theirs() ? null : el("p", "muted", "No names. The picture stays on this phone. Then you see your card, the comments people left on it, and you can say if it started a conversation."),
     API ? null : el("p", "note", "This page works on talking.systems. Here it is not connected, so nothing is sent."),
     input,
