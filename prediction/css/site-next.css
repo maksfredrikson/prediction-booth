@@ -225,12 +225,6 @@ button, input { font: inherit; color: inherit; }
 .lensx__rows dd { margin: var(--s1) 0 0; padding-bottom: var(--s3); border-bottom: var(--hair); color: var(--ink-2); }
 .lensx__rows .now { color: var(--ink); }
 .lensx__rows dd.now { border-bottom: var(--rule); font-weight: var(--w-strong); }
-/* the triangle the three lenses make */
-.tri { width: min(100%, 320px); height: auto; overflow: visible; }
-.tri path { fill: none; stroke: var(--ink); stroke-width: 1; }
-.tri circle { fill: var(--ink); }
-.tri text { fill: var(--bg); font-family: var(--font-mono); font-size: 13px; text-anchor: middle; }
-.tri text.tri__name { fill: var(--ink); font-family: var(--font-sans, inherit); font-size: 15px; }
 .spot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5) var(--s7); max-width: var(--wide); }
 .spot__item { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); text-decoration: none; }
 .spot__item .btn { min-width: 220px; }
