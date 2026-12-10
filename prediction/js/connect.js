@@ -356,7 +356,7 @@ function line(name, keyCls, get, set, onChange) {
   const nm = el("div", "line__name");
   nm.append(el("i", "key " + keyCls), document.createTextNode(name));
   lab.append(nm);
-  const mode = keyCls === "key--today" ? "today" : "pred";
+  const mode = keyCls === "key--today" ? "today" : "pred";      // the fifth row (key--any) is drawn as the one dot
   const scale = createScale({ label: name, onPick: i => { set(i); paint(); onChange(); } });
   scale.el.classList.add("scale--" + mode);
   const paint = () => scale.set(mode === "pred" ? { today: null, pred: get(), mode: "pred" } : { today: get(), pred: null, mode: "today" });
@@ -391,7 +391,8 @@ function copy(message) {
   fp.append(el("span", "", B.feel.l), el("span", "", B.feel.r));
   fe.append(el("div"), fp);
   const fboard = el("div", "lines");
-  fboard.append(fe, line("Sticker", "key--pred", () => dots.feel, v => { dots.feel = v; }, check));
+  // the fifth row takes any one sticker, big or small (Maks, 10 Dec: "Any one sticker."); its place is what counts
+  fboard.append(fe, line("One sticker, big or small", "key--any", () => dots.feel, v => { dots.feel = v; }, check));
   mount(
     head("Step 1 of 2", theirs() ? "Copy the dots on their card" : "Copy the dots on your card"),
     el("p", "lead", theirs() ? "Tap where each sticker sits on their card now." : "Tap where each sticker sits on your card now. If you moved a sticker after the booth, tap where it is now."),

@@ -153,7 +153,7 @@ export function question(svg, cards, qi, g) {
   return { right, same: both.length - right - left, left, both: both.length };
 }
 
-// the feeling: the same line and points, one small sticker per card piled all round its point
+// the feeling: the same line and points, one sticker per card (any size, Maks 10 Dec) piled all round its point
 export function feeling(svg, cards, g) {
   const n = FEEL.stops, fresh = g.fresh || new Set(), moved = g.moved || new Set(), nowOf = g.nowOf || new Map();
   base(svg, g, n);

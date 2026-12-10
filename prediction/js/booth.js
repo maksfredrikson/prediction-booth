@@ -9,13 +9,14 @@
 //      on a dot moves a sticker; a tap on a colour changes it. The colours are the visitor's key to their
 //      card on connect/, so a wrong colour locks them out: they are shown here (this page is behind the
 //      key and on Maks's own phone) and nowhere else.
-//   4. The wish: Yes / Partly / No, one tap. 5. Save.
+//   4. Save. No wish (Maks, 10 Dec: "Yes, drop it": the card's fifth statement, "I'm hopeful about where
+//      this is going.", covers it), so a phone card has no wish field.
 //   6. The card goes into a queue on this phone first and is sent from there with POST /talk/cards and
 //      the key, in order, again and again until it is through ("2 waiting"). A card is never lost.
 //   7. Saved: "Saved as Amsterdam 501", Undo (sends {id, deleted: true}), Next card, the last few cards.
 //
 // The record is the laptop's (server.py, Pusher.add): id, no, at, updated, place, layout, today,
-// prediction, feel, years, colours {today, prediction, feel, years}, wish, check, signature. Ids are
+// prediction, feel, years, colours {today, prediction, feel, years}, check, signature (no wish). Ids are
 // "phone-<date>-<time>-<4 hex>" and numbers start at 501 (the laptop: "scan-...", from 1), so the two
 // never meet; the function gives the next number (GET /talk/booth), and this phone counts on while
 // offline. The place is ?place=<key> (cards/places.json), else the file's default.
@@ -33,7 +34,6 @@ const NEXT = "talking-systems-booth-next";      // the next number this phone gi
 const PHONE_FROM = 501;
 const COLOURS = [["red", "Red", "#e8483b"], ["yellow", "Yellow", "#f4c22f"], ["green", "Green", "#3cae5c"],
   ["blue", "Blue", "#3b80db"], ["pink", "Pink", "#f07db3"], ["white", "White", "#f3efe6"]];
-const WISH = B.wish.options;
 
 const screen = document.getElementById("screen");
 const params = new URLSearchParams(location.search);
@@ -307,7 +307,7 @@ const signatureOf = stickers => (stickers || []).map(s => [s.x, s.y, s.d, s.colo
 function blankCard() {
   return { layout: "feel", today: four(() => null), prediction: four(() => null), feel: null, years: null, yearsLabel: null,
     colours: { today: four(() => null), prediction: four(() => null), feel: null, years: null },
-    unsure: new Set(), wish: null, signature: [], byHand: true };
+    unsure: new Set(), signature: [], byHand: true };
 }
 function fromRead(r) {
   const c = blankCard();
@@ -362,7 +362,7 @@ function stickerLine(name, field, kind, get, set, getCol, setCol, onChange) {
   const row = el("div", "bline");
   const top = el("div", "bline__top");
   const nm = el("div", "line__name");
-  nm.append(el("i", "key " + (kind === "today" ? "key--today" : "key--pred")), document.createTextNode(name));
+  nm.append(el("i", "key " + (kind === "today" ? "key--today" : kind === "any" ? "key--any" : "key--pred")), document.createTextNode(name));
   const flag = el("span", "bline__check", "Check");
   const chip = el("button", "bline__colour");
   chip.type = "button";
@@ -423,29 +423,15 @@ function check(card) {
       () => cur.colours.prediction[a], v => { cur.colours.prediction[a] = v; }, onChange)));
   const feel = cur.layout === "feel" ? stack("stack--s bq",
     el("h2", "mid", B.feel.q),
-    stickerLine("Sticker", "feel", "pred", () => cur.feel, v => { cur.feel = v; }, () => cur.colours.feel, v => { cur.colours.feel = v; }, onChange)) : null;
-  const wishGroup = el("div", "choices booth-wish");
-  wishGroup.setAttribute("role", "radiogroup");
-  wishGroup.setAttribute("aria-label", B.wish.q);
-  WISH.forEach(([v, t]) => {
-    const b = el("button", "choice", t);
-    b.type = "button";
-    b.setAttribute("role", "radio");
-    b.setAttribute("aria-checked", cur.wish === v ? "true" : "false");
-    b.addEventListener("click", () => {
-      cur.wish = cur.wish === v ? null : v;          // a second tap clears it
-      wishGroup.querySelectorAll(".choice").forEach(x => x.setAttribute("aria-checked", x === b && cur.wish ? "true" : "false"));
-    });
-    wishGroup.append(b);
-  });
-  // a clean read: the wish and Save first, the corrections under them; with doubts, the fields first
-  const wish = stack("stack--s bq", el("h2", "mid", B.wish.q), wishGroup);
+    // any one sticker, big or small (Maks, 10 Dec: "Any one sticker.")
+    stickerLine("One sticker, big or small", "feel", "any", () => cur.feel, v => { cur.feel = v; }, () => cur.colours.feel, v => { cur.colours.feel = v; }, onChange)) : null;
+  // a clean read: Save first, the corrections under it; with doubts, the fields first
   const fields = [...blocks, feel];
   const clean = !cur.byHand && !cur.unsure.size;
   mount(head("New card", "Check the card"), lead, pic,
-    ...(clean ? [wish, actions(save)] : []),
+    ...(clean ? [actions(save)] : []),
     ...fields,
-    ...(clean ? [] : [wish, left, actions(save)]),
+    ...(clean ? [] : [left, actions(save)]),
     actions(button("Scan again", "linkbtn", () => scan())));
   onChange();
 }
@@ -468,7 +454,7 @@ function keep() {
     today: [...cur.today], prediction: [...cur.prediction], feel: cur.layout === "feel" ? cur.feel : null,
     years: cur.layout === "feel" ? null : cur.years,
     colours: { today: [...cur.colours.today], prediction: [...cur.colours.prediction], feel: cur.colours.feel, years: cur.colours.years },
-    wish: cur.wish, check: [...cur.unsure], signature: cur.signature
+    check: [...cur.unsure], signature: cur.signature
   };
   saved.set([{ id: rec.id, no: rec.no, place, at, state: "waiting" }, ...saved.all()]);
   enqueue(rec);

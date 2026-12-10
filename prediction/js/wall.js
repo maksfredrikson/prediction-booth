@@ -202,7 +202,7 @@ function stacks(svg, labels, counts, fresh, o = {}) {
   if (o.note) S("text", { x: W / 2, y: base - H * 0.18, class: "none", style: `font-size:${Math.round(Math.min(H * 0.2, 26))}px` }, svg).textContent = o.note;
 }
 // the feeling as a fifth row (rows and poster): the same line and five points as the questions,
-// one small sticker per card piled all round its point; no text in the chart
+// one sticker per card (any size, Maks 10 Dec) piled all round its point; no text in the chart
 function feelRow(svg, feel, rSmall, fresh) {
   const most = Math.max(1, ...feel.map(l => l.length));
   const rF = Math.min(rSmall, POSTER ? pileR(most, COL * 0.9, QH - 4, 30) : pileR(most, COL - 8, QH - 8, 30));
@@ -273,7 +273,7 @@ function render(data, mode) {
     });
   });
 
-  // the feeling: one small sticker per card on five stops, worried to hopeful
+  // the feeling: one sticker per card (any size) on five stops, worried to hopeful
   const feel = Array.from({ length: FEELN }, () => []);
   cards.forEach(c => { const v = feelOf(c); if (v) feel[v - 1].push(c); });
   // cards from the old (2 Dec) card have a years row instead: layout "years", or no layout key at all

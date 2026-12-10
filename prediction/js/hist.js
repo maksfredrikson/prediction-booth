@@ -128,8 +128,8 @@ function stack(svg, kind, count, x, y0, dir, bw, p) {
   }
 }
 
-// What one card put on a row: its two steps (the feeling row has one answer, drawn as the small
-// dot). c may also be the card's dots after a conversation ({today, prediction, feel}).
+// What one card put on a row: its two steps (the feeling row has one answer, any one sticker
+// on the card since 10 Dec, drawn as the small dot). c may also be the card's dots after a conversation ({today, prediction, feel}).
 const marksOf = (c, row, F) => (row.kind === "feel"
   ? { today: null, pred: feelOf(c, F) }
   : { today: c.today?.[row.i], pred: c.prediction?.[row.i] });
