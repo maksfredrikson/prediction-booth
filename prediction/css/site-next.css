@@ -42,8 +42,9 @@ button, input { font: inherit; color: inherit; }
 .side nav a[aria-current="page"] { color: var(--ink); }
 .side nav a[aria-current="page"]::before { width: 11px; height: 11px; margin: 0; background: var(--ink); border-color: var(--ink); }
 /* Connect as a big sticker with a plus (8 Dec, Maks): in place of the light/dark switch, on the
-   right; on the phone as tall as the two lines of the navigation. The page is dark only since then. */
-.add { --d: 64px; position: relative; flex: none; margin-top: auto; align-self: flex-end; width: var(--d); height: var(--d); border-radius: 50%; background: var(--ink); color: var(--bg); text-decoration: none; transition: transform .15s ease; }
+   right; on the phone as tall as the two lines of the navigation. The page is dark only since then.
+   On the desktop at the foot of the column, on the left (10 Dec, Maks). */
+.add { --d: 64px; position: relative; flex: none; margin-top: auto; align-self: flex-start; width: var(--d); height: var(--d); border-radius: 50%; background: var(--ink); color: var(--bg); text-decoration: none; transition: transform .15s ease; }
 .add::before, .add::after { content: ""; position: absolute; left: 50%; top: 50%; width: 38%; height: 2px; background: currentColor; transform: translate(-50%, -50%); }
 .add::after { transform: translate(-50%, -50%) rotate(90deg); }
 .add:hover { transform: scale(1.06); }
