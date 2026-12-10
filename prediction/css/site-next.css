@@ -40,7 +40,9 @@ button, input { font: inherit; color: inherit; }
 .side nav a::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 2px; border-radius: 50%; border: 1px solid currentColor; }
 .side nav a:hover { color: var(--ink); }
 .side nav a[aria-current="page"] { color: var(--ink); }
-.side nav a[aria-current="page"]::before { width: 11px; height: 11px; margin: 0; background: var(--ink); border-color: var(--ink); }
+/* the dot of the page you are on, and of the place chosen on the wall, takes a sticker colour: red, yellow,
+   green, blue, the next one each time you click through (10 Dec, Maks; js/chrome.js sets --pick) */
+.side nav a[aria-current="page"]::before { width: 11px; height: 11px; margin: 0; background: var(--pick, var(--ink)); border-color: var(--pick, var(--ink)); transition: background-color .3s ease, border-color .3s ease; }
 /* Connect as a big sticker with a plus (8 Dec, Maks): in place of the light/dark switch, on the
    right; on the phone as tall as the two lines of the navigation. The page is dark only since then.
    On the desktop at the foot of the column, on the left (10 Dec, Maks). */
@@ -293,7 +295,7 @@ svg .is-new { animation: pulse 1.25s ease-in-out 8; transform-box: fill-box; tra
 .places button::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 2px; border-radius: 50%; border: 1px solid currentColor; }
 .places button:hover { color: var(--ink); }
 .places button[aria-pressed="true"] { color: var(--ink); }
-.places button[aria-pressed="true"]::before { width: 11px; height: 11px; margin: 0; background: var(--ink); border-color: var(--ink); }
+.places button[aria-pressed="true"]::before { width: 11px; height: 11px; margin: 0; background: var(--pick, var(--ink)); border-color: var(--pick, var(--ink)); transition: background-color .3s ease, border-color .3s ease; }
 
 /* the key: what each mark is, above the first row */
 .keyline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s6); padding: var(--s4) 0; border-top: var(--rule); color: var(--ink-2); }
