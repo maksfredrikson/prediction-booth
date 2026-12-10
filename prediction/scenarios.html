@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scenarios · talking.systems</title>
-<meta name="description" content="Five ready-made answers: two scenarios from the zine, and the two edges and the middle of the scale.">
+<meta name="description" content="The trends among the Prediction Booth cards so far, each drawn as its typical card, and the zine's two scenarios.">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23111'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23f4f2ee'/%3E%3C/svg%3E">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/geist-latin-wght.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/geist-mono-latin-wght.woff2">
 <link rel="stylesheet" href="css/site-next.css">
 </head>
-<!-- Five ready-made predictions laid out as cards (7 Dec): each a drawing of its dots, as on the
-     paper card, with its name. A card opens to its text. js/scenarios.js; scenarios.html#3 opens the third. -->
+<!-- The trends among the cards (10 Dec, Maks): grouped by which way each statement moves, every other card
+     joining the nearest trend, each trend drawn and opened as a card. Then the zine's two scenarios.
+     js/scenarios.js; scenarios.html#2 opens the second trend. (7 Dec to 10 Dec: five ready-made predictions.) -->
 <body>
 <aside class="side">
   <a class="brand" href="../">talking.systems</a>
@@ -29,9 +30,19 @@
     <div class="head">
       <div class="kicker">Scenarios</div>
       <h1 class="display" id="scen-h">Which one is closest to yours?</h1>
-      <p class="read muted">These five predictions were written before any visitor answered. They are not data: nobody gave them.</p>
+      <p class="read muted">The trends among the cards so far: cards whose dots move the same way, each drawn as their typical card. Open one to read it and to see the cards in it.</p>
+      <p class="detail" id="trend-detail" aria-live="polite"></p>
     </div>
     <div class="scen" id="scenarios"></div>
+  </section>
+
+  <section class="sec stack" aria-labelledby="zine-h">
+    <div class="stack stack--s">
+      <div class="kicker">From the zine</div>
+      <h2 class="mid" id="zine-h">Two scenarios written before anyone answered</h2>
+      <p class="read muted">They are not data: nobody gave them. Each is a prediction only.</p>
+    </div>
+    <div class="scen" id="zine"></div>
   </section>
 </main>
 

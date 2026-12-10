@@ -443,6 +443,9 @@ dialog.card::backdrop { background: var(--scrim); }
    ===================================================================================================== */
 .scen { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 190px), 1fr)); gap: var(--s6) var(--s4); align-items: start; }
 .cardtile--titled { gap: var(--s3); }
+div.cardtile { cursor: default; }
+.trend__cards { line-height: 1.8; }
+.trend__cards a { color: var(--ink); }
 .cardtile__head { display: flex; flex-direction: column; gap: var(--s1); }
 .cardtile__title { color: var(--ink); font-size: var(--t-lead); line-height: 1.2; letter-spacing: var(--track-title); text-wrap: balance; }
 
