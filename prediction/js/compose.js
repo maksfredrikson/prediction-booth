@@ -33,10 +33,10 @@ export function compose(s) {
   const far = Math.max(...moved.map(m => Math.abs(m.d)));
   const prices = moved.filter(m => Math.abs(m.d) === far).slice(0, 2)
     .map(m => (m.d < 0 ? B.axes[m.a].toLeft : B.axes[m.a].toRight));
-  return { today, prediction, priceLead: "The price of that move:", price: prices.join(" ") };
+  return { today, prediction, priceLead: "The trade-off of that move:", price: prices.join(" ") };
 }
 
-// A card's name is generated, not typed: the first clause of the price of its biggest move.
+// A card's name is generated, not typed: the first clause of the trade-off of its biggest move ("price" until 10 Dec).
 export function titleOf(s) {
   const c = compose(s);
   return c.priceLead ? c.price.split(/[:,.]/)[0].trim() : "Nothing moves";
