@@ -282,7 +282,9 @@ svg .is-new { animation: pulse 1.25s ease-in-out 8; transform-box: fill-box; tra
 
 /* the page's opening: kicker, the one line, then which cards */
 .head { display: flex; flex-direction: column; gap: var(--s4); }
-.headrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--gutter); padding-top: var(--s3); }
+/* the detail line, then the places under it, always on the left (10 Dec, Maks: the places jumped from left
+   to right when a shorter detail line left room beside it) */
+.headrow { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); padding-top: var(--s3); }
 .detail { color: var(--ink-2); }
 
 /* which cards: small capitals, a ring before each place, a filled dot before the one shown */
