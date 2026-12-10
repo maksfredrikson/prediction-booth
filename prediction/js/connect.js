@@ -20,15 +20,19 @@
 //      when the big ones are all one colour).
 //   POST /talk/unlock checks positions and colours on the server, where the colours are kept.
 //   5 wrong tries lock the card for a while (30 min, then longer).
-//   3. Their card opens: its dots, their wish, the comments approved on it (GET /talk/mine), and
-//      "Did this card start a conversation?" (POST /talk/reply, linked to the card by its token).
+//   3. Their card opens, in two steps (Maks, 10 Dec: "1. You're scanning your own card, and you can
+//      comment on it. 2. You can scan another person's card, and your colors become visible to this
+//      person."): first the card and the holder's comment on it (POST /talk/comment; Maks approves it,
+//      then it is public on the card), then Connect. Below, "Did this card start a conversation?"
+//      (POST /talk/reply, linked to the card by its token).
 //   4. Another card (8 Dec, Maks: "Scan your card to see it. Scan someone else's to connect."): a
 //      phone that holds card A and reads card B (scan, taps, or the code B's holder shows on screen,
-//      read with any phone camera) never opens B and never shows B's comments: it links A and B
-//      (POST /talk/link). Then the two cards side by side, the question they differ on most as a
-//      way in, and after the talk "Did it move anything?": the dot the holder would move, or "No,
-//      same" (POST /talk/link/move). The wall draws a line between linked cards. A phone without a
-//      card that opens a code connects its own card first; the link completes after that.
+//      read with any phone camera) never opens B: it links A and B (POST /talk/link). Then the two
+//      cards side by side and the question they differ on most as a way in. Since 10 Dec the two
+//      holders see each other's card in its sticker colours on connections.html, and no dot moves
+//      after the talk (Maks: "everybody can scan the card or take a photo, so I don't think it's a
+//      viable step to change the card after voting"). The wall draws a line between linked cards. A
+//      phone without a card that opens a code connects its own card first; the link completes after that.
 // The token stays on this phone (localStorage) until "Forget this card". No names, no photo sent.
 // ?mockscan=ok|unsure|fail|noanchor stands in for the reader when testing (the local test card t-001);
 // with it the page opens without the camera, on the plain page a refused camera gets.
@@ -48,7 +52,6 @@ const COLOURS = [["red", "Red", "#e8483b"], ["yellow", "Yellow", "#f4c22f"], ["g
   ["blue", "Blue", "#3b80db"], ["pink", "Pink", "#f07db3"], ["white", "White", "#f3efe6"]];
 const TALK = [["none", "No"], ["one", "One"], ["several", "Several"]];
 const WHO = [["new", "Someone new"], ["little", "Someone I know a little"], ["well", "Someone I know well"]];
-const MOVED = [["yes", "Yes"], ["partly", "Partly"], ["no", "No"]];
 const WISH = { yes: "Yes", partly: "Partly", no: "No" };
 
 const screen = document.getElementById("screen");
@@ -58,7 +61,7 @@ let big = [null, null, null, null], small = null;
 let read = null;        // what the scan read: {today, prediction, feel, big, small, unsure[]}
 let via = "tap";        // "scan" when the colours sent are the scan's
 let target = "own";     // "other": the card being read is someone else's, to link with (never to open)
-let reply = { talk: null, who: null, moved: null, about: "" };
+let reply = { talk: null, who: null, about: "" };
 
 // ---- small builders (as in the survey and the old talk page) ---------------------------
 const stack = (cls, ...nodes) => { const d = el("div", "stack " + (cls || "")); d.append(...nodes.filter(Boolean)); return d; };
@@ -145,7 +148,7 @@ function start() {
 function codeFirst() {
   mount(head("Connect", "First, your own card"),
     el("p", "lead", "Someone showed you their card's code. Scan your own card first; then the two cards are linked."),
-    el("p", "muted", "They won't see your comments, and you won't see theirs."),
+    el("p", "muted", "Once connected, the two of you see each other's card in its sticker colours."),
     actions(button("Scan my card", "btn", scan)),
     actions(button("Can't scan? Tap your dots instead", "linkbtn", () => copy())),
     actions(button("Not now", "linkbtn", () => { pending.drop(); scan(); })));
@@ -213,7 +216,7 @@ async function scan() {
   bar.append(brand, el("h1", "label", theirs() ? "Connect with their card" : "Connect your card"));
   const top = el("div", "scan__top");
   top.append(bar, el("p", "scan__say", theirs()
-    ? "Scan their card to link it with yours. You won't see their comments."
+    ? "Scan their card to link it with yours."
     : "Scan your card to see it. Scan someone else's to connect."));
   const shoot = button("Starting the camera…", "btn", async () => {
     if (!video.videoWidth) return;
@@ -266,9 +269,9 @@ function noCamera() {
   mount(
     theirs() ? head("Connect", "Connect with their card") : head("Your card", "Connect your card"),
     theirs()
-      ? el("p", "lead", "Take a picture of their card to link it with yours. You won't see their comments, and they won't see yours.")
-      : el("p", "lead", "Scan your card to read it. Scan someone else's to connect. Your colours stay private: they are the key to your card."),
-    theirs() ? null : el("p", "muted", "No names. The picture stays on this phone. Then you see your card, the comments people left on it, and you can say if it started a conversation."),
+      ? el("p", "lead", "Take a picture of their card to link it with yours. Then the two of you see each other's card in its sticker colours.")
+      : el("p", "lead", "Scan your card to read it. Scan someone else's to connect. Your colours are the key to your card: only the people you connect with see them."),
+    theirs() ? null : el("p", "muted", "No names. The picture stays on this phone. Then you see your card, and you can comment on it."),
     API ? null : el("p", "note", "This page works on talking.systems. Here it is not connected, so nothing is sent."),
     input,
     stack("stack--s",
@@ -509,42 +512,78 @@ async function mine() {
   const sent = ids.of(card.id);
   target = "own";
   const links = d?.links || [];
-  const linkList = el("ul", "links");
-  links.forEach(l => { const li = el("li"); li.append(button(label(l.other) + (l.moved?.length ? " · you moved a dot" : ""), "linkbtn", () => compare({ link: l, me: card, other: l.other }))); linkList.append(li); });
-  const meetBox = stack("stack--s",
-    el("h2", "mid", "Talking with someone?"),
-    el("p", "muted", "Scan their card to connect the two. You won't see their comments, and they won't see yours. The wall draws a line between your cards."),
+
+  // 1 · the card and the holder's own comment on it
+  const mineList = el("ul", "words");
+  const STATE = { ok: "Public on your card", no: "Not shown", null: "Waiting for Maks to read it" };
+  comments.forEach(c => { const li = el("li"); li.append(el("q", "", c.text), el("span", "muted", " · " + STATE[c.state ?? null])); mineList.append(li); });
+  const commentBox = stack("stack--s",
+    el("h2", "mid", "Comment on your card"),
+    el("p", "muted", "What would you add to it? Maks reads each comment first; then it is public on your card, on the wall. No names, please."),
+    comments.length ? mineList : null,
+    d ? commentForm(card) : el("p", "note", "Could not load your comments right now."));
+
+  // 2 · connect: their card, or my code
+  const connectBox = stack("stack--s",
+    el("div", "kicker", "Step 2"),
+    el("h2", "mid", "Connect with someone"),
+    el("p", "muted", "Talking with someone who has a card? Scan it to connect the two. Then you both see each other's card in its sticker colours, with its comments, and the wall draws a line between your cards."),
     actions(button("Scan their card", "btn", () => { target = "other"; dots = blank(); big = [null, null, null, null]; small = null; read = null; via = "tap"; scan(); })),
     actions(button("Show my code", "btn btn--plain", showCode)),
-    links.length ? stack("stack--s", el("p", "muted", links.length === 1 ? "Your card is connected with:" : "Your card is connected with " + links.length + " cards:"), linkList) : null);
+    links.length ? actions(linkTo("Your connections (" + links.length + ")", "btn btn--plain")) : null);
 
   const talkBox = stack("stack--s",
     el("h2", "mid", "Did this card start a conversation?"),
     sent.length ? el("p", "muted", "You told us " + (sent.length === 1 ? "once" : sent.length + " times") + " from this phone. Thank you.") : null,
-    actions(button(sent.length ? "Tell about another one" : "Tell how it went", sent.length ? "btn btn--plain" : "btn", () => { reply = { talk: null, who: null, moved: null, about: "" }; askTalk(); })),
+    actions(button(sent.length ? "Tell about another one" : "Tell how it went", sent.length ? "btn btn--plain" : "btn", () => { reply = { talk: null, who: null, about: "" }; askTalk(); })),
     sent.length ? actions(button("Delete my last reply", "linkbtn", () => removeReply(sent[sent.length - 1].id))) : null);
 
-  const list = el("ul", "words");
-  comments.forEach(c => { const li = el("li"); li.append(el("q", "", c.text)); list.append(li); });
-  const commentBox = stack("stack--s",
-    el("h2", "mid", "Comments on your card"),
-    comments.length ? list : el("p", "muted", "None yet. Anyone looking at the wall can open your card and leave one; Maks reads each one before it reaches you."),
-    d ? null : el("p", "note", "Could not load the comments right now."));
-
   mount(
-    head("Your card", label(card)),
+    head("Step 1 · Your card", label(card)),
     cardRows(card, { feel: !!card.feel }),
     card.wish ? el("p", "", "Is this where you want it to go? " + (WISH[card.wish] || card.wish) + ".") : null,
-    meetBox,
     commentBox,
+    connectBox,
     talkBox,
     stack("stack--s",
       actions((() => { const a = el("a", "btn btn--plain", "See the wall"); a.href = "../prediction/wall.html"; return a; })()),
       el("p", "muted", "This phone remembers your card, so you can come back without your stickers' colours."),
       actions(button("Forget this card on this phone", "linkbtn", () => { saved.drop(); start(); }))));
 }
+const linkTo = (text, cls) => { const a = el("a", cls, text); a.href = "connections.html"; return a; };
 
-// ---- 4b. another card: link, compare, and what moved -------------------------------------------
+// the holder's comment on their own card: held until Maks approves it, then public on the card
+function commentForm(card) {
+  const form = el("form", "stack stack--s form");
+  const lab = el("label", "", "Your comment");
+  lab.htmlFor = "my-comment";
+  const ta = el("textarea");
+  ta.id = "my-comment"; ta.maxLength = 280; ta.rows = 3;
+  const sendIt = el("button", "btn", "Send");
+  sendIt.type = "submit";
+  const msg = el("p", "note");
+  msg.setAttribute("aria-live", "polite");
+  form.append(lab, ta, actions(sendIt), msg);
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const text = ta.value.trim();
+    if (!text) { msg.textContent = "Write something first."; return; }
+    const s = saved.get();
+    if (!s) return start();
+    sendIt.disabled = true; msg.textContent = "Sending...";
+    try {
+      const r = await call("POST", "/talk/comment", { text }, s.token);
+      if (r.status === 429) throw new Error("Many comments are coming in right now. Try again in a minute.");
+      if (r.status === 401) { saved.drop(); return start(); }
+      if (!r.ok) throw new Error("That did not work. Try again later.");
+      return mine();
+    } catch (err) { msg.textContent = err.message; }
+    sendIt.disabled = false;
+  });
+  return form;
+}
+
+// ---- 4b. another card: link and compare ---------------------------------------------------------
 // body: the other card's dots and colours (scan or taps), or {code} (shown on their screen)
 async function linkWith(body) {
   const s = saved.get();
@@ -608,63 +647,10 @@ function compare(d, fresh) {
     st.near ? el("p", "lead", "Where do you still differ?")
       : el("p", "muted", "You: " + step(me, st.a) + ". Them: " + step(other, st.a) + "."),
     pair,
-    el("p", "muted", "Positions only: no colours and no comments. The wall draws a line between your two cards."),
-    stack("stack--s", el("h2", "mid", "After your talk"),
-      actions(button(l.moved ? (l.moved.length ? "You moved a dot. Change it?" : "You said: no, same. Change it?") : "Did it move anything?", l.moved ? "btn btn--plain" : "btn", () => askMove(d)))),
+    el("p", "muted", "You are connected. On your connections you both see each other's card in its sticker colours, with its comments. The wall draws a line between your two cards."),
+    actions(linkTo("See your connections", "btn")),
     actions(button("Back to my card", "linkbtn", mine)));
 }
-// "Did it move anything?": the holder's own card, as it stands, and one tap on the dot that moves
-function askMove(d) {
-  const me = d.me;
-  const now = { today: [...me.today], prediction: [...me.prediction], feel: me.feel ?? null };
-  for (const m of d.link.moved || []) { if (m.field === "feel") now.feel = m.to; else { const [q, k] = m.field.split("."); now[k][Number(q.slice(1)) - 1] = m.to; } }
-  const save = button("Save", "btn", () => sendMove(d, now));
-  const changed = () => {
-    const out = [];
-    B.axes.forEach((_, a) => ["today", "prediction"].forEach(k => { if (now[k][a] !== me[k][a]) out.push({ field: "Q" + (a + 1) + "." + k, to: now[k][a] }); }));
-    if (now.feel && now.feel !== me.feel) out.push({ field: "feel", to: now.feel });
-    return out;
-  };
-  const check = () => { save.disabled = !changed().length; };
-  const blocks = B.axes.map((ax, a) => {
-    const ends = el("div", "line line--ends");
-    const poles = el("div", "poles");
-    poles.append(el("span", "", ax.l), el("span", "", ax.r));
-    ends.append(el("div"), poles);
-    const board = el("div", "lines");
-    board.append(ends,
-      line("Big sticker", "key--today", () => now.today[a], v => { now.today[a] = v; }, check),
-      line("Small sticker", "key--pred", () => now.prediction[a], v => { now.prediction[a] = v; }, check));
-    return stack("stack--s", el("h2", "mid", (a + 1) + ". " + ax.q), board);
-  });
-  const fboard = el("div", "lines");
-  fboard.append(line("Sticker", "key--pred", () => now.feel, v => { now.feel = v; }, check));
-  mount(head("After your talk", "Did it move anything?"),
-    el("p", "lead", "Your card as it is. Tap where a dot would go now, or say no."),
-    actions(button("No, same", "btn btn--plain", () => sendMove(d, null))),
-    ...blocks,
-    stack("stack--s", el("h2", "mid", B.feel.q), fboard),
-    actions(save, button("Back", "linkbtn", () => compare(d))));
-  check();
-}
-async function sendMove(d, now) {
-  const s = saved.get();
-  if (!s) return start();
-  const moved = [];
-  if (now) {
-    B.axes.forEach((_, a) => ["today", "prediction"].forEach(k => { if (now[k][a] !== d.me[k][a]) moved.push({ field: "Q" + (a + 1) + "." + k, to: now[k][a] }); }));
-    if (now.feel && now.feel !== d.me.feel) moved.push({ field: "feel", to: now.feel });
-  }
-  mount(head("", "Saving..."));
-  try {
-    const r = await call("POST", "/talk/link/move", { link: d.link.id, moved }, s.token);
-    if (!r.ok) throw new Error(r.status);
-    d.link.moved = r.j.moved || [];
-    mount(head("Saved", moved.length ? "Thank you. The wall shows the move: a ring where the dot was, a dotted line to where it is now." : "Thank you. Noted: nothing moved."),
-      actions(button("Back to the two cards", "btn", () => compare(d))), actions(button("Back to my card", "linkbtn", mine)));
-  } catch (e) { failed(() => sendMove(d, now), () => compare(d)); }
-}
-
 // "Show my code": a QR code on screen for the other phone's camera, good for 15 minutes. While it is
 // shown, this phone asks every few seconds whether the link has been made, and then shows it.
 async function showCode() {
@@ -683,7 +669,7 @@ async function showCode() {
   const before = new Set();
   try { const m = await call("GET", "/talk/mine", null, s.token); (m.j.links || []).forEach(l => before.add(l.id)); } catch (e) {}
   mount(head("Your code", "Let them scan this"),
-    el("p", "lead", "With their phone's own camera. It connects your two cards; they won't see your comments, and you won't see theirs."),
+    el("p", "lead", "With their phone's own camera. It connects your two cards: then you both see each other's card in its sticker colours."),
     box,
     status,
     el("p", "muted", "Good for 15 minutes. No card on their phone yet? They connect their own first, then the link completes."),
@@ -704,17 +690,6 @@ async function showCode() {
 let codeRun = 0;
 
 // ---- 5. "Did this card start a conversation?" (as on the old talk page) --------------------
-function movedDots() {
-  const s = saved.get();
-  if (!s?.now || !s.card) return [];
-  const out = [];
-  B.axes.forEach((_, a) => ["today", "prediction"].forEach(k => {
-    const from = s.card[k]?.[a], to = s.now[k]?.[a];
-    if (from && to && from !== to) out.push({ label: "Statement " + (a + 1) + ", " + (k === "today" ? "big sticker" : "small sticker"), from, to });
-  }));
-  if (s.card.feel && s.now.feel && s.card.feel !== s.now.feel) out.push({ label: "Hopeful", from: s.card.feel, to: s.now.feel });
-  return out;
-}
 function askTalk() {
   mount(head("Question", "Did this card start a conversation?"),
     choices("Did this card start a conversation?", TALK, reply.talk, v => { reply.talk = v; if (v === "none") send(); else askWho(); }),
@@ -722,16 +697,8 @@ function askTalk() {
 }
 function askWho() {
   mount(head("Question", "Who with?"),
-    choices("Who with?", WHO, reply.who, v => { reply.who = v; movedDots().length ? askMoved() : askAbout(); }),
+    choices("Who with?", WHO, reply.who, v => { reply.who = v; askAbout(); }),
     actions(button("Back", "linkbtn", askTalk)));
-}
-function askMoved() {
-  const list = el("ul", "moved");
-  movedDots().forEach(m => list.append(el("li", "", m.label + ": " + B.levels[m.from - 1] + " to " + B.levels[m.to - 1])));
-  mount(head("Question", "Did a conversation make you move them?"),
-    stack("stack--s", el("p", "muted", "Since the booth, these dots moved on your card:"), list),
-    choices("Did a conversation make you move them?", MOVED, reply.moved, v => { reply.moved = v; askAbout(); }),
-    actions(button("Back", "linkbtn", askWho)));
 }
 function askAbout() {
   const f = el("div", "field");
@@ -742,14 +709,13 @@ function askAbout() {
   mount(head("Last question", "What did you talk about?"),
     stack("form", f),
     actions(button("Send", "btn", () => { reply.about = i.value.replace(/\s+/g, " ").trim().slice(0, 120); send(); })),
-    actions(button("Back", "linkbtn", () => { reply.about = i.value; movedDots().length ? askMoved() : askWho(); })));
+    actions(button("Back", "linkbtn", () => { reply.about = i.value; askWho(); })));
 }
 async function send() {
   const s = saved.get();
   mount(head("", "Sending..."));
   const none = reply.talk === "none";
-  const body = { now: s.now, talk: reply.talk, who: none ? null : reply.who,
-    moved: none || !movedDots().length ? null : reply.moved, about: none ? "" : reply.about };
+  const body = { talk: reply.talk, who: none ? null : reply.who, about: none ? "" : reply.about };
   try {
     const r = await call("POST", "/talk/reply", body, s.token);
     if (!r.ok || typeof r.j.id !== "string") throw new Error(r.status);

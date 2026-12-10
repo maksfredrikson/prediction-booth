@@ -17,9 +17,9 @@
 </style>
 </head>
 <!-- For Maks only (7 Dec): the free text people wrote (the survey's "I predict this because" line,
-     the card page's "What did you talk about?", the comments left on a card from the wall) stays off
-     the site until it is approved here. An approved comment reaches only the card's holder
-     (connect/); the wall shows how many a card has.
+     the card page's "What did you talk about?", the comments a holder writes on their own card) stays off
+     the site until it is approved here. Since 10 Dec an approved comment is public on its card, and only the card's holder can write one
+     (connect/), and the wall shows it.
      The key is the BOOTH_KEY set in Netlify; it is kept in this tab only (sessionStorage).
      Dots, feelings and yes/partly/no need no approval: they are on the wall at once. -->
 <body>
@@ -29,7 +29,7 @@
       <a class="brand" href="../">talking.systems</a>
       <div class="kicker">For Maks</div>
       <h1 class="big big--s">Review the words</h1>
-      <p class="muted read">What people wrote shows only after you approve it here: on the wall, or, for a comment on a card, to the person who holds that card. Approve it, keep it off, or leave it waiting. Lines from people who said "keep them out of the publication" can never be shown.</p>
+      <p class="muted read">What people wrote shows only after you approve it here: on the wall, or, for a comment, on the card its holder wrote it on. Approve it, keep it off, or leave it waiting. Lines from people who said "keep them out of the publication" can never be shown.</p>
     </div>
     <form id="login" class="stack form">
       <div class="field">
@@ -64,7 +64,7 @@
     const head = document.createElement("div");
     head.className = "kicker";
     head.textContent = w.label + " · " + new Date(w.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
-      + ({ because: " · I predict this because", about: " · What did you talk about?", comment: " · for whoever filled in the card" })[w.kind];
+      + ({ because: " · I predict this because", about: " · What did you talk about?", comment: " · by the card's holder, public on the card" })[w.kind];
     const q = document.createElement("p");
     q.textContent = "“" + w.text + "”";
     const row = document.createElement("div");

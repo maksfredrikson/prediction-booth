@@ -15,7 +15,9 @@
 // Everything is ink. Sticker colours are private: since 7 Dec the site shows where a card's
 // stickers went, never which colours were picked, because the colours are the key that opens a
 // card on connect/ (Maks: "We show where your stickers went, never which colours you picked. The
-// colours are your key."). Nothing here knows a sticker colour, not even for the visitor's own card.
+// colours are your key."). Nothing here knows a sticker colour, except cardRows' o.colours (10 Dec): on
+// connect/connections.html, connected holders see each other's card in its sticker colours (Maks: "you
+// see not the grayscale version of the card, but the color version of their card").
 //
 // Nothing here names a question or an end label: every text comes from the content object
 // (js/content.js), so a change of wording needs no change here.
@@ -137,7 +139,18 @@ const marksOf = (c, row, F) => (row.kind === "feel"
 // for today, a solid one for the prediction.
 const todayDot = (svg, cx, cy, r) => { S("circle", { cx, cy, r, class: "h-own-bg" }, svg); S("circle", { cx, cy, r, class: "h-own-today" }, svg); };
 const predDot = (svg, cx, cy, r) => S("circle", { cx, cy, r, class: "h-own-pred" }, svg);
+// the stickers' own colours, as connect.js names them
+const HEX = { red: "#e8483b", yellow: "#f4c22f", green: "#3cae5c", blue: "#3b80db", pink: "#f07db3", white: "#f3efe6" };
+function sticker(svg, cx, cy, r, name, ink) {
+  if (!HEX[name]) return ink(svg, cx, cy, r);
+  S("circle", { cx, cy, r, fill: HEX[name], class: "h-sticker" }, svg);
+}
 function own(svg, X, y, m, n, o) {
+  if (o.c) {
+    if (ok(m.today, n)) sticker(svg, X(m.today), y, o.rT, o.c.today, todayDot);
+    if (ok(m.pred, n)) sticker(svg, X(m.pred), y, o.rP, o.c.pred, predDot);
+    return;
+  }
   if (ok(m.today, n)) todayDot(svg, X(m.today), y, o.rT);
   if (ok(m.pred, n)) predDot(svg, X(m.pred), y, o.rP);
 }
@@ -322,7 +335,8 @@ export function distribution(cards, o = {}) {
 // The two ends are printed once when every row shares them, otherwise under each row.
 // o.small: a thumbnail (no text; every card's rows at the same heights); o.feel: the feeling row
 // (default: when the card has one); o.moved: the card's holder moved dots after a conversation
-// (rings), o.now: {today, prediction, feel}, where its dots are now (dotted lines).
+// (rings), o.now: {today, prediction, feel}, where its dots are now (dotted lines);
+// o.colours: {today[4], prediction[4]}, the sticker colours by name: the dots are drawn in them.
 export function cardRows(card, o = {}) {
   defs();
   const B = o.B || BOOTH, F = B.feel, small = !!o.small;
@@ -372,7 +386,8 @@ export function cardRows(card, o = {}) {
       svg.replaceChildren();
       for (let s = 1; s <= row.n; s++) S("circle", { cx: X(s), cy: y, r: small ? 1 : 1.75, class: "h-dot" }, svg);
       const was = marksOf(card, row, F);
-      own(svg, X, y, was, row.n, { rT, rP });
+      const c = o.colours && row.kind === "axis" ? { today: o.colours.today?.[row.i], pred: o.colours.prediction?.[row.i] } : null;
+      own(svg, X, y, was, row.n, { rT, rP, c });
       if (o.moved) movedMarks(svg, X, y, was, o.now ? marksOf(o.now, row, F) : null, row.n, { rT, rP });
     };
   });

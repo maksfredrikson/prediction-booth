@@ -3,14 +3,13 @@
 // steps, the prediction above the line and today below it, in one ink), in the site's frame, chosen
 // by place (● ○, as the wall's ⋯ menu), then the cards themselves as the source: each card a small
 // drawing of its dots, as on the paper card (no photos and no sticker colours since 7 Dec: the
-// colours are each card's key on connect/). Open a card to read it and to leave a comment for
-// whoever filled it in; Maks approves each comment (review.html) before it reaches them. Replaces
+// colours are each card's key on connect/). Open a card to read it and the comments its holder wrote
+// (connect/), public once Maks has approved them (review.html; since 10 Dec). Replaces
 // the old Explore part of the booth's page (7 Dec).
 import { compose, titleOf } from "./compose.js";
 import { el } from "./dots.js";
 import { distribution, cardRows, keyline, ownCards } from "./hist.js";
 import { PLACES, talk, loadCards, detail, label, placeFor } from "./cards.js";
-import { API } from "../talk/config.js";
 
 const $ = id => document.getElementById(id);
 const P0 = new URLSearchParams(location.search);
@@ -81,7 +80,7 @@ function grid(P) {
   const booths = PLACES.slice(1).filter(p => !p.pilot && p.k !== "online" && p.cards.length && P.cards.some(c => p.cards.includes(c)));
   $("cards-note").textContent = (rot ? "8 cards from a class pilot in Rotterdam, 2 Dec, answered on the earlier question wording and shown here on the statements for demonstration. " : "")
     + booths.map(p => "The " + p.name + " cards were scanned at the booth at " + [(p.where || "").split(",")[0], p.date].filter(Boolean).join(", ") + ". ").join("")
-    + "Open a card to read it, or to leave a comment for whoever filled it in.";
+    + "Open a card to read it and the comments its holder wrote.";
   P.cards.forEach(c => {
     const b = el("button", "cardtile");
     b.type = "button";
@@ -146,44 +145,16 @@ loadCards([...mine][0]).then(() => {
   if (c) { $("cards").scrollIntoView(); open(c); }
 });
 
-// ---- a comment for whoever filled in the card: held until Maks approves it (review.html), then
-// only the card's holder reads it (connect/); the card here shows how many there are
+// ---- the comments the card's holder wrote on it (connect/), once Maks approved them (review.html):
+// public on the card since 10 Dec (Maks: "let me approve the messages, but those should show in public
+// in card page"). Only a card's holder can write one, so the wall has no form any more.
 function commentBox(c) {
   const box = el("div", "stack stack--s");
-  box.append(el("div", "kicker", "Comments"),
-    el("p", "muted", (c.comments ? said(c).slice(3).replace(/^./, m => m.toUpperCase()) + " so far. " : "")
-      + "Only the person who filled in this card reads them, once Maks has read them first."));
-  if (!API) return box;
-  const form = el("form", "stack stack--s form");
-  const id = "comment-" + c.id;
-  const lab = el("label", "", "Leave a comment for them");
-  lab.htmlFor = id;
-  const ta = el("textarea");
-  ta.id = id; ta.maxLength = 280; ta.rows = 3;
-  const send = el("button", "btn btn--s", "Send");
-  send.type = "submit";
-  const msg = el("p", "note");
-  msg.setAttribute("aria-live", "polite");
-  const row = el("div", "actions");
-  row.append(send);
-  form.append(lab, ta, row, msg);
-  form.addEventListener("submit", async e => {
-    e.preventDefault();
-    const text = ta.value.trim();
-    if (!text) { msg.textContent = "Write something first."; return; }
-    send.disabled = true; msg.textContent = "Sending...";
-    try {
-      const r = await fetch(API + "/talk/comment", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ card: c.id, text }),
-        credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store"
-      });
-      if (r.status === 429) throw new Error("Many comments are coming in right now. Try again in a minute.");
-      if (!r.ok) throw new Error("That did not work (the server answered " + r.status + "). Try again later.");
-      ta.value = "";
-      msg.textContent = "Sent. Maks reads it first; then it reaches whoever filled in this card.";
-    } catch (err) { msg.textContent = err.message; }
-    send.disabled = false;
-  });
-  box.append(form);
+  box.append(el("div", "kicker", "Comments"));
+  if (c.said?.length) {
+    const ul = el("ul", "words");
+    c.said.forEach(m => { const li = el("li"); li.append(el("q", "", m.text)); ul.append(li); });
+    box.append(ul);
+  } else box.append(el("p", "muted", "None yet. Only the card's holder can comment on it, on the card's own page."));
   return box;
 }

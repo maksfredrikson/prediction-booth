@@ -10,16 +10,18 @@
 //   POST   /talk/find             {today, prediction, feel}: how many booth cards have (about) these dots -> {count}
 //   POST   /talk/unlock           the dots plus the colours of the four big stickers (and, for a card whose big
 //                                 stickers are all one colour, the small ones): the card's key -> {token, card}
-//   GET    /talk/mine             the holder's own card and the approved comments on it (X-Card-Token)
-//   POST   /talk/comment          {card, text}: a comment on any card, held until Maks approves it
+//   GET    /talk/mine             the holder's own card, their links, and the comments they wrote on it (X-Card-Token)
+//   POST   /talk/comment          {text}: the holder's comment on their own card (X-Card-Token), held until Maks
+//                                 approves it; then public on the card (10 Dec)
 //   POST   /talk/link             a card holder links their card with another card (X-Card-Token): the other card
 //                                 read by scan or taps (its dots and colours, checked as for unlock), or the code
 //                                 its holder shows on screen ({code}) -> {link, me, other} | {self: true}
-//   POST   /talk/link/move        {link, moved: [{field: "Q1.today"|...|"feel", to}]}: after the talk, the dot the
-//                                 holder would move ([] = "No, same"), stored against the link (X-Card-Token)
+//   POST   /talk/link/move        410 since 10 Dec: a card no longer changes after the booth
+//   GET    /talk/circle           the holder's connections (X-Card-Token): their card and the linked cards with
+//                                 sticker colours and approved comments, and the cards one step further (10 Dec)
 //   POST   /talk/code             a short code for "Show my code" (X-Card-Token), valid 15 minutes -> {code, until}
 //   GET    /talk/cards            every card for the site and the projector: dots, feeling, wish, and the links
-//                                 between cards with their moves (never colours)
+//                                 between cards, the approved comments (never colours)
 //   POST   /talk/cards            the booth's push, one saved card per call (Authorization: Bearer BOOTH_KEY; 401 without it)
 //   GET    /talk/summary          conversations, moved cards, approved words
 //   GET    /talk/health           counts
@@ -39,7 +41,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 export const config = {
   // explicit paths only: /talk/ itself is the printed address of the talk page and must stay a page
   path: ["/talk/online", "/talk/online/:id", "/talk/reply", "/talk/reply/:id", "/talk/find", "/talk/unlock",
-    "/talk/link", "/talk/link/move", "/talk/code",
+    "/talk/link", "/talk/link/move", "/talk/code", "/talk/circle",
     "/talk/mine", "/talk/comment", "/talk/cards", "/talk/summary", "/talk/health", "/talk/export", "/talk/review"],
   preferStatic: true
 };
@@ -129,10 +131,6 @@ function fields(rec) {
   if ((rec.layout || "feel") === "feel") out.feel = rec.feel ?? null;
   return out;
 }
-function movedBetween(card, now_) {
-  const a = fields(card), b = fields({ layout: card.layout || "feel", ...now_ });
-  return Object.keys(a).filter(f => b[f] != null && a[f] != null && a[f] !== b[f]).map(f => ({ field: f, from: a[f], to: b[f] }));
-}
 function cleanDots(d) {
   if (!d || typeof d !== "object") return null;
   if (![d.today, d.prediction].every(r => Array.isArray(r) && r.length === 4)) return null;
@@ -188,8 +186,8 @@ async function reply(req) {
   let cardId = tokenCard(req);
   const card = cardId ? await s.get(`booth/${cardId}`, { type: "json" }) : null;
   if (!card || card.deleted) cardId = null;
-  const now_ = cleanDots(b.now);
-  const moved = cardId && now_ ? movedBetween(card, now_) : [];
+  // no dots are taken from a reply since 10 Dec: a card does not change after the booth
+  const now_ = null, moved = [];
   const id = newId("r");
   await s.setJSON(`reply/${id}`, {
     id, at: now(), card_id: cardId, conversation: conv,
@@ -227,8 +225,12 @@ async function cards() {
   const s = store();
   const [booth, every, comments, links] = await Promise.all([all(s, "booth/"), all(s, "online/"), all(s, "comment/"), all(s, "link/")]);
   const online = every.filter(o => o.consent !== false);
-  const said = {};
-  for (const c of comments) if (approved(c, "comment")) said[c.card] = (said[c.card] || 0) + 1;
+  // approved comments are public since 10 Dec, on the card (Maks: "those should show in public in card page")
+  const said = {}, words = {};
+  for (const c of comments.filter(x => approved(x, "comment")).sort((a, b) => when(a) - when(b))) {
+    said[c.card] = (said[c.card] || 0) + 1;
+    (words[c.card] ??= []).push({ text: c.text, at: c.at });
+  }
   const out = [
     ...booth.filter(c => !c.deleted).map(c => ({
       id: c.id, source: "booth", ...(placeOf(c) ? { place: placeOf(c) } : {}), no: c.no ?? null, at: c.at ?? null, updated: c.updated ?? null, layout: c.layout || "feel",
@@ -240,7 +242,7 @@ async function cards() {
       feel: o.feel, wish: o.wish, ...(approved(o, "because") && o.because ? { because: o.because } : {})
     }))
   ].filter(c => Array.isArray(c.today) && Array.isArray(c.prediction));
-  for (const c of out) if (said[c.id]) c.comments = said[c.id];
+  for (const c of out) if (said[c.id]) { c.comments = said[c.id]; c.said = words[c.id]; }
   out.sort((a, b) => when(a) - when(b) || a.source.localeCompare(b.source) || (a.no || 0) - (b.no || 0));
   // approved comments on the Rotterdam pilot cards (they live in a file, not here)
   const pilot = Object.fromEntries(Object.entries(said).filter(([id]) => /^rotterdam-\d+$/.test(id)));
@@ -253,28 +255,16 @@ async function summary() {
   const s = store();
   const [rs, booth, { blobs: online }, links] = await Promise.all([all(s, "reply/"), all(s, "booth/"), s.list({ prefix: "online/" }), all(s, "link/")]);
   const live = new Set(booth.filter(c => !c.deleted).map(c => c.id));
-  const byId = new Map(booth.map(c => [c.id, c]));
   const cardsOut = {};
   for (const r of rs.slice().sort((a, b) => when(a) - when(b))) {
     if (!live.has(r.card_id)) continue;
     const c = (cardsOut[r.card_id] ??= { replies: 0, conversations: 0, moved: false, moved_by_talk: null });
     c.replies += 1;
     c.conversations += r.conversation === "one" || r.conversation === "several" ? 1 : 0;
-    if (r.moved?.length) {
-      c.moved = true;
-      c.now = { today: r.read.today, prediction: r.read.prediction, feel: r.read.feel };   // latest reply wins
-      c.moved_by_talk = r.moved_by_talk;
-    }
   }
-  // a move after a linked conversation counts as the card's dots now, like a reply's (the latest wins)
+  // since 10 Dec no card moves after the booth: replies and links carry no dots any more, and the
+  // ones stored before are not shown (moved stays false for every card)
   const pl = publicLinks(links, live);
-  const moves = pl.flatMap(l => Object.entries(l.moved).map(([id, m]) => ({ id, ...m }))).filter(m => m.dots.length);
-  for (const m of moves.sort((a, b) => when(a) - when(b))) {
-    const c = (cardsOut[m.id] ??= { replies: 0, conversations: 0, moved: false, moved_by_talk: null });
-    const base = c.now || { today: [...byId.get(m.id).today], prediction: [...byId.get(m.id).prediction], feel: byId.get(m.id).feel ?? null };
-    for (const d of m.dots) setField(base, d.field, d.to);
-    c.moved = true; c.now = base;
-  }
   const reported = rs.filter(r => r.conversation === "one" || r.conversation === "several").length;
   const count = (k, vals) => Object.fromEntries(vals.map(v => [v, rs.filter(r => r[k] === v).length]));
   return json(200, {
@@ -447,27 +437,24 @@ async function mine(req) {
     // the cards this one is linked with: their dots only, never their comments
     links: links.filter(l => (l.a === id || l.b === id) && byId.has(l.a === id ? l.b : l.a)).sort((x, y) => when(x) - when(y))
       .map(l => ({ id: l.id, at: l.at, other: pub(byId.get(l.a === id ? l.b : l.a)), moved: l.moves?.[id]?.dots ?? null })),
-    comments: comments.filter(x => x.card === id && approved(x, "comment")).map(x => ({ text: x.text, at: x.at })).sort((a, b) => when(a) - when(b)),
+    // the holder's own comments, also those Maks has not read yet: state "ok", "no" or null (waiting)
+    comments: comments.filter(x => x.card === id).map(x => ({ text: x.text, at: x.at, state: x.review?.comment ?? null })).sort((a, b) => when(a) - when(b)),
     replies: replies.filter(r => r.card_id === id).length
   });
 }
 
+// Since 10 Dec only a card's holder comments, on their own card (Maks: "You're scanning your own
+// card, and you can comment on it"); Maks approves each one, and then it is public on the card.
 async function comment(req) {
+  const card = tokenCard(req);
+  if (!card) return json(401, { error: "card key needed" });
   const b = await body(req, 4 * 1024);
   const text = String(b.text ?? "").split(/\s+/).filter(Boolean).join(" ").slice(0, 280);
   if (!text) return bad("a comment needs some words");
-  const card = typeof b.card === "string" && /^[\w-]{1,80}$/.test(b.card) ? b.card : null;
-  if (!card) return bad("which card?");
   const s = store();
-  let label = null;
-  const pilot = card.match(/^rotterdam-(\d+)$/);
-  if (pilot) label = "Rotterdam " + pilot[1];
-  else {
-    const c = (await s.get(`booth/${card}`, { type: "json" })) || (await s.get(`online/${card}`, { type: "json" }));
-    if (!c || c.deleted || c.consent === false) return json(404, { error: "no such card" });
-    label = card.startsWith("test-") ? "Test card " + (c.no ?? "")
-      : (card.startsWith("o-") ? "Online " : "Amsterdam ") + String(c.no ?? "").padStart(3, "0");
-  }
+  const c = await s.get(`booth/${card}`, { type: "json" });
+  if (!c || c.deleted) return json(404, { error: "no such card" });
+  const label = card.startsWith("test-") ? "Test card " + (c.no ?? "") : "card " + String(c.no ?? "").padStart(3, "0");
   const minute = now().slice(0, 16);
   const [{ blobs: recent }, { blobs: stored }] = await Promise.all([s.list({ prefix: `crate/${minute}/` }), s.list({ prefix: "comment/" })]);
   if (recent.length >= COMMENT_PER_MIN || stored.length >= COMMENT_MAX)
@@ -485,14 +472,10 @@ async function comment(req) {
 // once. After the talk each holder may say which dot they would move ("No, same" is a move of none).
 const pub = c => ({ id: c.id, ...(placeOf(c) ? { place: placeOf(c) } : {}), no: c.no ?? null, layout: c.layout || "feel", today: c.today, prediction: c.prediction, feel: c.feel ?? null });
 const pairKey = (a, b) => createHash("sha256").update([a, b].sort().join("\n")).digest("hex").slice(0, 32);
-const FIELDS = ["Q1.today", "Q1.prediction", "Q2.today", "Q2.prediction", "Q3.today", "Q3.prediction", "Q4.today", "Q4.prediction", "feel"];
-function getField(c, f) { if (f === "feel") return c.feel ?? null; const [q, k] = f.split("."); return c[k]?.[Number(q.slice(1)) - 1] ?? null; }
-function setField(c, f, v) { if (f === "feel") c.feel = v; else { const [q, k] = f.split("."); c[k][Number(q.slice(1)) - 1] = v; } }
 // for the public: both ends live, the moves as {card id: {at, dots: [{field, from, to}]}}
 function publicLinks(links, live) {
   return links.filter(l => live.has(l.a) && live.has(l.b)).sort((x, y) => when(x) - when(y))
-    .map(l => ({ id: l.id, a: l.a, b: l.b, at: l.at,
-      moved: Object.fromEntries(Object.entries(l.moves || {}).filter(([id]) => id === l.a || id === l.b).map(([id, m]) => [id, { at: m.at, dots: m.dots || [] }])) }));
+    .map(l => ({ id: l.id, a: l.a, b: l.b, at: l.at, moved: {} }));
 }
 async function flood(s, prefix) {
   const minute = now().slice(0, 16);
@@ -554,27 +537,35 @@ async function link(req) {
   return json(200, { link: { id: l.id, at: l.at, made, moved: l.moves?.[me]?.dots ?? null }, me: pub(mine_), other: pub(other) });
 }
 
-async function linkMove(req) {
-  const me = tokenCard(req);
-  if (!me) return json(401, { error: "card key needed" });
-  const b = await body(req, 4 * 1024);
-  if (typeof b.link !== "string" || !/^l-[0-9a-f]{32}$/.test(b.link)) return bad("which link?");
-  if (!Array.isArray(b.moved) || b.moved.length > FIELDS.length) return bad("moved must be a list of {field, to}");
+// ---- the holder's connections (10 Dec) ----------------------------------------------------------
+// Maks: "on the page where you see the people you're connected to, you see not the grayscale version of
+// the card, but the color version of their card", and "each person has their own view based on people
+// connected". So for the holder (X-Card-Token): their own card and every card linked with it, with
+// sticker colours and the approved comments; and the cards those are linked with, positions only,
+// so the page can draw the circle around the holder.
+const coloursOf = c => ({ today: (c.colours?.today || []).map(colour), prediction: (c.colours?.prediction || []).map(colour) });
+async function circle(req) {
+  const id = tokenCard(req);
+  if (!id) return json(401, { error: "card key needed" });
   const s = store();
-  const key = `link/${b.link.slice(2)}`;
-  const l = await s.get(key, { type: "json" });
-  if (!l || (l.a !== me && l.b !== me)) return json(404, { error: "no such link" });
-  const c = await s.get(`booth/${me}`, { type: "json" });
-  if (!c || c.deleted) return json(404, { error: "no such card" });
-  const dots = [];
-  for (const m of b.moved) {
-    if (!m || !FIELDS.includes(m.field) || !isStep(m.to) || dots.some(d => d.field === m.field)) return bad("each move is {field, to}, once per field");
-    const from = getField(c, m.field);
-    if (from !== m.to) dots.push({ field: m.field, from, to: m.to });
-  }
-  l.moves = { ...(l.moves || {}), [me]: { at: now(), dots } };
-  await s.setJSON(key, l);
-  return json(200, { link: l.id, moved: dots });
+  const [booth, links, comments] = await Promise.all([all(s, "booth/"), all(s, "link/"), all(s, "comment/")]);
+  const byId = new Map(booth.filter(x => !x.deleted).map(x => [x.id, x]));
+  const me = byId.get(id);
+  if (!me) return json(404, { error: "no such card" });
+  const live = links.filter(l => byId.has(l.a) && byId.has(l.b)).sort((x, y) => when(x) - when(y));
+  const said = cid => comments.filter(x => x.card === cid && approved(x, "comment")).map(x => ({ text: x.text, at: x.at })).sort((a, b) => when(a) - when(b));
+  const near = live.filter(l => l.a === id || l.b === id).map(l => ({ at: l.at, card: l.a === id ? l.b : l.a }));
+  const first = new Set(near.map(n => n.card));
+  // one step further: the cards linked with the holder's connections, and the links among all of them
+  const around = live.filter(l => (first.has(l.a) || first.has(l.b)) && l.a !== id && l.b !== id);
+  const further = new Set(around.flatMap(l => [l.a, l.b]).filter(x => !first.has(x)));
+  return json(200, {
+    updated: now(),
+    me: { ...pub(me), colours: coloursOf(me), comments: said(id) },
+    cards: near.map(n => ({ ...pub(byId.get(n.card)), colours: coloursOf(byId.get(n.card)), comments: said(n.card), met: n.at })),
+    further: [...further].map(x => pub(byId.get(x))),
+    links: [...near.map(n => [id, n.card]), ...around.map(l => [l.a, l.b])]
+  });
 }
 
 // ---- the router -------------------------------------------------------------------------------
@@ -594,7 +585,10 @@ export default async (req, context) => {
     if (path === "/talk/find" && m === "POST") return await find(req);
     if (path === "/talk/unlock" && m === "POST") return await unlock(req);
     if (path === "/talk/link" && m === "POST") return await link(req);
-    if (path === "/talk/link/move" && m === "POST") return await linkMove(req);
+    // moving dots after a conversation is gone (Maks, 10 Dec: "everybody can scan the card or take a photo,
+    // so I don't think it's a viable step to change the card after voting")
+    if (path === "/talk/link/move" && m === "POST") return json(410, { error: "moving dots after a conversation is no longer possible" });
+    if (path === "/talk/circle" && m === "GET") return await circle(req);
     if (path === "/talk/code" && m === "POST") return await code(req);
     if (path === "/talk/mine" && m === "GET") return await mine(req);
     if (path === "/talk/comment" && m === "POST") return await comment(req);
