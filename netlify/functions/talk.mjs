@@ -23,6 +23,8 @@
 //   GET    /talk/cards            every card for the site and the projector: dots, feeling, wish, and the links
 //                                 between cards, the approved comments (never colours)
 //   POST   /talk/cards            the booth's push, one saved card per call (Authorization: Bearer BOOTH_KEY; 401 without it)
+//   GET    /talk/booth            the backup page on Maks's phone (prediction/booth.html, 10 Dec): checks the key and
+//                                 gives the next number for a card added there -> {ok, next} (key)
 //   GET    /talk/summary          conversations, moved cards, approved words
 //   GET    /talk/health           counts
 //   GET    /talk/export           everything, free text included, for Maks's analysis (key)
@@ -42,7 +44,7 @@ export const config = {
   // explicit paths only: /talk/ itself is the printed address of the talk page and must stay a page
   path: ["/talk/online", "/talk/online/:id", "/talk/reply", "/talk/reply/:id", "/talk/find", "/talk/unlock",
     "/talk/link", "/talk/link/move", "/talk/code", "/talk/circle",
-    "/talk/mine", "/talk/comment", "/talk/cards", "/talk/summary", "/talk/health", "/talk/export", "/talk/review"],
+    "/talk/mine", "/talk/comment", "/talk/cards", "/talk/booth", "/talk/summary", "/talk/health", "/talk/export", "/talk/review"],
   preferStatic: true
 };
 
@@ -217,6 +219,18 @@ async function push(req) {
   rec.received = now();
   await s.setJSON(`booth/${c.id}`, rec);
   return json(200, { stored: c.id });
+}
+
+// The backup page (prediction/booth.html, 10 Dec; Maks: "a separate link, which is hidden from others, to
+// add new votes"): his own phone scans cards and sends them with POST /talk/cards, as the laptop does.
+// Its cards have ids "phone-..." and numbers from 501 up. The laptop's are "scan-..." from 1 up, counted
+// on the laptop itself (also while it is offline), so the two never meet. Deleted ones count too: a
+// number is never given twice.
+const PHONE_FROM = 501;
+async function boothNext(req) {
+  if (!authorised(req)) return json(401, { error: "key needed" });
+  const phone = (await all(store(), "booth/")).filter(c => /^phone-/.test(c.id || ""));
+  return json(200, { ok: true, next: Math.max(PHONE_FROM - 1, ...phone.map(c => Number(c.no) || 0)) + 1 });
 }
 
 const approved = (r, k) => r.review?.[k] === "ok";
@@ -576,6 +590,7 @@ export default async (req, context) => {
     if (m === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET" } });
     if (path === "/talk/cards" && m === "GET") return await cards();
     if (path === "/talk/cards" && m === "POST") return await push(req);
+    if (path === "/talk/booth" && m === "GET") return await boothNext(req);
     if (path === "/talk/summary" && m === "GET") return await summary();
     if (path === "/talk/health" && m === "GET") return await health();
     if (path === "/talk/online" && m === "POST") return await onlineAnswer(req);

@@ -173,7 +173,8 @@ async function loadReader() {
 const STEP = v => (Number.isInteger(v) && v >= 1 && v <= 5 ? v : null);
 const COL = v => { const c = String(v || "").replace("inside ", "").trim(); return COLOURS.some(x => x[0] === c) ? c : null; };
 function adapt(r) {
-  let src = r?.rows && !Array.isArray(r.rows) ? r.rows : r || {};
+  // r.rows is the test stand-in's dots; the real reader's rows is the name of the card's printing ("8dec")
+  let src = r?.rows && typeof r.rows === "object" && !Array.isArray(r.rows) ? r.rows : r || {};
   if (Array.isArray(r?.rows)) src = { today: r.rows.map(x => x?.today), prediction: r.rows.map(x => x?.prediction ?? x?.pred), feel: r.feel ?? r.rows.feel };
   const four = (a, f) => [0, 1, 2, 3].map(i => f(Array.isArray(a) ? a[i] : null));
   const c = r?.colours || {};

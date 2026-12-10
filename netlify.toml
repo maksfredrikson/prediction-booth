@@ -116,6 +116,12 @@
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
     Referrer-Policy = "no-referrer"
+# the booth's backup page is for Maks only (10 Dec): unlinked, not in search engines, nothing without the key
+[[headers]]
+  for = "/prediction/booth.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Referrer-Policy = "no-referrer"
 # the service worker must always be fetched fresh, so a new version of the site reaches every phone
 [[headers]]
   for = "/sw.js"

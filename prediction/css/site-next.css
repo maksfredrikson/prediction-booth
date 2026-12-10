@@ -561,3 +561,26 @@ div.cardtile { cursor: default; }
 .conns .cardtile { cursor: default; }
 .conn { scroll-margin-top: var(--s5); }
 .conn .words { gap: var(--s2); }
+
+/* the booth's backup page, prediction/booth.html (10 Dec): Maks's own phone, behind the booth key.
+   The one page besides the holder's own that shows sticker colours: it checks them before they are saved. */
+.booth-bar { display: flex; justify-content: space-between; align-items: baseline; gap: var(--gutter); font-size: var(--t-small); color: var(--ink-2); }
+.booth-bar__state.is-waiting { color: var(--ink); font-weight: var(--w-strong); }
+.field input[type="password"] { width: 100%; min-height: 52px; padding: 0; font-size: var(--t-lead); background: transparent; border: 0; border-bottom: var(--edge); border-radius: 0; color: var(--ink); }
+.field input[type="password"]:focus { outline: 0; border-bottom: 2px solid var(--ink); }
+.booth-pic { max-width: 260px; }
+.bq { padding-top: var(--s4); border-top: var(--hair); }
+.bline { display: flex; flex-direction: column; gap: 0; padding: var(--s2) var(--s3); margin: 0 calc(-1 * var(--s3)); border-left: 3px solid transparent; }
+.bline.is-unsure { border-left-color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.bline__top { display: flex; align-items: center; gap: var(--s3); font-size: var(--t-small); }
+.bline__top .line__name { flex: 1 1 auto; display: inline-flex; align-items: center; gap: var(--s2); }
+.bline__check { font-size: 11px; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 2px 6px; border: 1px solid var(--ink); border-radius: var(--r-pill); }
+.bline__colour { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s3); border: var(--edge); border-radius: var(--r-pill); background: transparent; color: var(--ink); cursor: pointer; font-size: var(--t-small); }
+.bline__pick { padding: var(--s2) 0 var(--s3); }
+.booth-wish { flex-direction: row !important; flex-wrap: nowrap; }
+.booth-wish .choice { flex: 1 1 0 !important; min-width: 0; width: auto !important; justify-content: center; padding: 0 var(--s3); }
+.booth-saved { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.booth-saved li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--s4); padding: var(--s3) 0; border-bottom: var(--hair); font-size: var(--t-small); }
+.booth-saved__no { font-weight: var(--w-strong); }
+.booth-saved__state.is-waiting { font-weight: var(--w-strong); }
+.booth-saved__state.is-undone { color: var(--ink-3); text-decoration: line-through; }
