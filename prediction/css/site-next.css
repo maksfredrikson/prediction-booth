@@ -41,8 +41,9 @@ button, input { font: inherit; color: inherit; }
 .side nav a:hover { color: var(--ink); }
 .side nav a[aria-current="page"] { color: var(--ink); }
 /* the dot of the page you are on, and of the place chosen on the wall, takes a sticker colour: red, yellow,
-   green, blue, the next one each time you click through (10 Dec, Maks; js/chrome.js sets --pick) */
-.side nav a[aria-current="page"]::before { width: 11px; height: 11px; margin: 0; background: var(--pick, var(--ink)); border-color: var(--pick, var(--ink)); transition: background-color .3s ease, border-color .3s ease; }
+   green, blue, the next one each time you click through, each dot on its own (10 Dec, Maks; js/chrome.js
+   sets --pick-nav and --pick-place) */
+.side nav a[aria-current="page"]::before { width: 11px; height: 11px; margin: 0; background: var(--pick-nav, var(--ink)); border-color: var(--pick-nav, var(--ink)); transition: background-color .3s ease, border-color .3s ease; }
 /* Connect as a big sticker with a plus (8 Dec, Maks): in place of the light/dark switch, on the
    right; on the phone as tall as the two lines of the navigation. The page is dark only since then.
    On the desktop at the foot of the column, on the left (10 Dec, Maks). */
@@ -295,40 +296,49 @@ svg .is-new { animation: pulse 1.25s ease-in-out 8; transform-box: fill-box; tra
 .places button::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 2px; border-radius: 50%; border: 1px solid currentColor; }
 .places button:hover { color: var(--ink); }
 .places button[aria-pressed="true"] { color: var(--ink); }
-.places button[aria-pressed="true"]::before { width: 11px; height: 11px; margin: 0; background: var(--pick, var(--ink)); border-color: var(--pick, var(--ink)); transition: background-color .3s ease, border-color .3s ease; }
+.places button[aria-pressed="true"]::before { width: 11px; height: 11px; margin: 0; background: var(--pick-place, var(--ink)); border-color: var(--pick-place, var(--ink)); transition: background-color .3s ease, border-color .3s ease; }
 
 /* the key: what each mark is, above the first row */
 .keyline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s6); padding: var(--s4) 0; border-top: var(--rule); color: var(--ink-2); }
 .keyline__item { display: inline-flex; align-items: center; gap: var(--s2); white-space: nowrap; }
 .keyline svg { flex: none; overflow: visible; }
 
-/* one row per question: number | the statement, then the chart across the whole width with its two end
-   labels under its two ends (10 Dec, Maks: "make charts adaptive horizontally"; before, the end labels
-   sat left and right of a narrower chart on the desktop). The chart draws itself to its width. */
+/* one row per question: number | the statement, then Disagree · the chart · Agree on the line. The chart
+   takes all the width the two end labels leave and draws itself to it (10 Dec, Maks: "make charts adaptive
+   horizontally", then "I liked when disagree and agree were on the line"); on a narrow screen the end
+   labels go under the chart's two ends. */
 .dist { container-type: inline-size; display: flex; flex-direction: column; }
 .q { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: var(--gutter); padding: var(--s6) 0 var(--s4); border-top: var(--hair); }
 .q__idx { color: var(--ink-2); padding-top: .62em; }
-.q__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--gutter); row-gap: var(--s3); align-items: start; }
-.q__head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--gutter); margin-bottom: var(--s2); }
+.q__body { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--s5); row-gap: var(--s4); align-items: center; }
+.q__head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--gutter); }
 .q__text { font-size: var(--t-title); line-height: var(--lh-title); letter-spacing: var(--track-title); font-weight: var(--w-display); max-width: 26em; text-wrap: balance; }
 .q__meta { color: var(--ink-2); white-space: nowrap; }
 .q__meta b { color: var(--ink); font-weight: 400; }
 .q__arrow { font-family: var(--font-sans); color: var(--ink); }
-.q__pole { font-size: var(--t-small); line-height: 1.35; color: var(--ink-2); text-wrap: balance; }
-.q__chart { display: block; width: 100%; overflow: visible; grid-column: 1 / -1; grid-row: 2; }
-.q__pole--l { grid-column: 1; grid-row: 3; text-align: left; }
-.q__pole--r { grid-column: 2; grid-row: 3; text-align: right; }
-.q__read { grid-column: 1 / -1; grid-row: 4; font-size: var(--t-small); line-height: 1.5; color: var(--ink); display: flex; flex-direction: column; }
+.q__pole { font-size: var(--t-small); line-height: 1.35; color: var(--ink-2); text-wrap: balance; max-width: 10em; }
+.q__pole--l { grid-column: 1; grid-row: 2; text-align: right; }
+.q__pole--r { grid-column: 3; grid-row: 2; }
+.q__chart { display: block; width: 100%; overflow: visible; grid-column: 2; grid-row: 2; }
+.q__read { grid-column: 2; grid-row: 3; font-size: var(--t-small); line-height: 1.5; color: var(--ink); display: flex; flex-direction: column; }
 .q__read[hidden] { display: none; }
 .q__read--steps { min-height: 3em; }      /* room for a step's sentence, so the page does not jump */
 .q__read .label { color: var(--ink-2); line-height: 1.5; }
 .q__hint { color: var(--ink-2); }
-/* narrow: the number above the statement, the statement and the shift stacked */
+.q--one .q__pole { align-self: end; padding-bottom: var(--s2); }
+/* narrow: the chart takes the full width, the two end labels sit under its two ends */
 @container (max-width: 780px) {
   .q { grid-template-columns: minmax(0, 1fr); row-gap: var(--s2); padding: var(--s5) 0 var(--s4); }
   .q__idx { padding-top: 0; }
   .q__idx:empty { display: none; }
-  .q__head { flex-direction: column; align-items: flex-start; margin-bottom: 0; }
+  .q__body { grid-template-columns: 1fr 1fr; column-gap: var(--gutter); row-gap: var(--s3); }
+  .q__head { flex-direction: column; align-items: flex-start; }
+  .q__chart { grid-column: 1 / -1; grid-row: 2; }
+  .q__pole { max-width: none; }
+  .q__pole--l { grid-column: 1; grid-row: 3; text-align: left; align-self: start; }
+  .q__pole--r { grid-column: 2; grid-row: 3; text-align: right; align-self: start; }
+  .q--one .q__pole { padding-bottom: 0; }
+  .q__read { grid-column: 1 / -1; grid-row: 4; }
   .q__read--steps { min-height: 0; }
 }
 /* the same narrow row for a browser without container queries (Safari before 16), by the window's width */
@@ -337,7 +347,14 @@ svg .is-new { animation: pulse 1.25s ease-in-out 8; transform-box: fill-box; tra
     .q { grid-template-columns: minmax(0, 1fr); row-gap: var(--s2); padding: var(--s5) 0 var(--s4); }
     .q__idx { padding-top: 0; }
     .q__idx:empty { display: none; }
-    .q__head { flex-direction: column; align-items: flex-start; margin-bottom: 0; }
+    .q__body { grid-template-columns: 1fr 1fr; column-gap: var(--gutter); row-gap: var(--s3); }
+    .q__head { flex-direction: column; align-items: flex-start; }
+    .q__chart { grid-column: 1 / -1; grid-row: 2; }
+    .q__pole { max-width: none; }
+    .q__pole--l { grid-column: 1; grid-row: 3; text-align: left; align-self: start; }
+    .q__pole--r { grid-column: 2; grid-row: 3; text-align: right; align-self: start; }
+    .q--one .q__pole { padding-bottom: 0; }
+    .q__read { grid-column: 1 / -1; grid-row: 4; }
     .q__read--steps { min-height: 0; }
   }
 }
