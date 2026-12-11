@@ -21,10 +21,8 @@
 // never meet; the function gives the next number (GET /talk/booth), and this phone counts on while
 // offline. The place is ?place=<key> (cards/places.json), else the file's default.
 import { el } from "./dots.js";
-import { cardRows } from "./hist.js";
-import { createScale } from "./scale.js";
+import { readAny, canvasOf, blankCard, fromRead, checkParts } from "./cardcheck.js";
 import { API } from "../talk/config.js";
-import { BOOTH as B } from "./content.js";
 import { loadPlaces, placeName } from "./places.js";
 
 const KEY = "talking-systems-booth-key";
@@ -32,8 +30,6 @@ const QUEUE = "talking-systems-booth-queue";    // [{q, rec}]: waiting to be sen
 const SAVED = "talking-systems-booth-saved";    // [{id, no, place, at, state: waiting|sent|undone}], newest first
 const NEXT = "talking-systems-booth-next";      // the next number this phone gives
 const PHONE_FROM = 501;
-const COLOURS = [["red", "Red", "#e8483b"], ["yellow", "Yellow", "#f4c22f"], ["green", "Green", "#3cae5c"],
-  ["blue", "Blue", "#3b80db"], ["white", "White", "#f3efe6"]];   // no pink sticker at the booth (Maks, 11 Dec)
 
 const screen = document.getElementById("screen");
 const params = new URLSearchParams(location.search);
@@ -59,8 +55,6 @@ function button(text, cls, on) { const b = el("button", cls, text); b.type = "bu
 const actions = (...nodes) => { const d = el("div", "actions"); d.append(...nodes.filter(Boolean)); return d; };
 const head = (kicker, title) => stack("stack--s", kicker ? el("div", "kicker", kicker) : null, el("h1", "big", title));
 const label = c => placeName(c.place || spots.default, spots) + " " + String(c.no ?? "").padStart(3, "0");
-const hex = c => COLOURS.find(x => x[0] === c)?.[2] || "transparent";
-const nameOf = c => COLOURS.find(x => x[0] === c)?.[1] || "Not read";
 function mount(...nodes) {
   leave();
   screen.textContent = "";
@@ -199,14 +193,9 @@ function photoInput(capture) {
   input.addEventListener("change", async () => {
     const f = input.files && input.files[0];
     if (!f) return;
-    try {
-      let img;
-      try { img = await createImageBitmap(f, { imageOrientation: "from-image" }); } catch (e) { img = await createImageBitmap(f); }
-      const c = document.createElement("canvas");
-      c.width = img.width; c.height = img.height;
-      c.getContext("2d").drawImage(img, 0, 0);
-      readFrame(c, null);
-    } catch (e) { missed("The picture could not be opened."); }
+    let c;
+    try { c = await canvasOf(f); } catch (e) { return missed("The picture could not be opened."); }
+    readFrame(c, null);
   });
   return input;
 }
@@ -274,23 +263,6 @@ function scan(message, noLive) {
       button("Cards saved here (" + saved.all().filter(s => s.state !== "undone").length + ")", "linkbtn", savedList)));
 }
 
-// The booth card has the feeling as its fifth row; the 2 Dec pilot card a years line. A picture with
-// no outline where the card fills the frame has no edges to find: then the whole picture is the card.
-async function readAny(mod, canvas, guide) {
-  const whole = [[0, 0], [canvas.width, 0], [canvas.width, canvas.height], [0, canvas.height]];
-  const tries = [[guide, "feel"], [guide, "years"]];
-  if (!guide) tries.push([whole, "feel"], [whole, "years"]);
-  let r = null;
-  try {
-    for (const [g, layout] of tries) {
-      mod.configure({ layout });
-      r = await mod.readCard(canvas, { ...(g ? { guide: g } : {}), noThrow: true, debug: true });
-      if (r && r.ok !== false) break;
-    }
-  } finally { mod.configure({ layout: "feel" }); }
-  return r;
-}
-
 async function readFrame(canvas, guide) {
   mount(head("New card", "Reading the card…"), el("p", "muted", "A few seconds."));
   let r = null;
@@ -306,142 +278,23 @@ function missed(why) {
     actions(button("Fill it in by hand", "linkbtn", () => check(blankCard()))));
 }
 
-// ---- the read, as the laptop stores it ----------------------------------------------------------
-const STEP = v => (Number.isInteger(v) && v >= 1 && v <= 5 ? v : null);
-const COL = v => { const c = String(v || "").replace("inside ", "").trim(); return COLOURS.some(x => x[0] === c) ? c : null; };
-const four = f => [0, 1, 2, 3].map(f);
-// server.py signature(): every sticker as [x, y, d, colour] in mm; a pale centre is a white sticker
-const signatureOf = stickers => (stickers || []).map(s => [s.x, s.y, s.d, s.colour === "pale" ? "white" : s.colour]);
-function blankCard() {
-  return { layout: "feel", today: four(() => null), prediction: four(() => null), feel: null, years: null, yearsLabel: null,
-    colours: { today: four(() => null), prediction: four(() => null), feel: null, years: null },
-    unsure: new Set(), signature: [], byHand: true };
-}
-function fromRead(r) {
-  const c = blankCard();
-  c.byHand = false;
-  c.layout = r.layout || "feel";
-  c.today = four(i => STEP(r.today?.[i]));
-  c.prediction = four(i => STEP(r.prediction?.[i]));
-  // the colours as the reader names them ("inside red" stays as the laptop has it; the key check reads past it)
-  c.colours.today = four(i => r.colours?.today?.[i] ?? null);
-  c.colours.prediction = four(i => r.colours?.prediction?.[i] ?? null);
-  if (c.layout === "feel") { c.feel = STEP(r.feel); c.colours.feel = r.colours?.feel ?? null; }
-  else if (r.years) {
-    // years (2 Dec pilot): the most common stop, as server.py
-    const ys = r.years.per_sticker || [];
-    const top = ys.length ? ys.slice().sort((a, b) => ys.filter(v => v === b).length - ys.filter(v => v === a).length)[0] : null;
-    if (top != null) { c.yearsLabel = String(top); c.years = [5, 10, 15, 20, 25, 30].indexOf(top) + 1 || null; c.colours.years = (r.years.colours || [])[ys.indexOf(top)] ?? null; }
-  }
-  // the reader's doubts in the laptop's names: Q1 -> Q1.today and Q1.prediction
-  for (const x of r.check || []) {
-    if (/^Q\d$/.test(x)) { c.unsure.add(x + ".today"); c.unsure.add(x + ".prediction"); } else c.unsure.add(x);
-  }
-  four(i => {
-    if (c.today[i] == null || !COL(c.colours.today[i])) c.unsure.add(`Q${i + 1}.today`);
-    if (c.prediction[i] == null || !COL(c.colours.prediction[i])) c.unsure.add(`Q${i + 1}.prediction`);
-  });
-  if (c.layout === "feel" && c.feel == null) c.unsure.add("feel");
-  c.signature = signatureOf(r.debug?.stickers);
-  return c;
-}
-
-// ---- 3. check ------------------------------------------------------------------------------------
-function swatches(labelText, current, onPick) {
-  const group = el("div", "swatches");
-  group.setAttribute("role", "radiogroup");
-  group.setAttribute("aria-label", labelText);
-  COLOURS.forEach(([value, name, h]) => {
-    const b = el("button", "swatch");
-    b.type = "button";
-    b.setAttribute("role", "radio");
-    b.setAttribute("aria-checked", value === COL(current) ? "true" : "false");
-    b.setAttribute("aria-label", name);
-    b.title = name;
-    b.style.setProperty("--c", h);
-    b.addEventListener("click", () => onPick(value));
-    group.append(b);
-  });
-  return group;
-}
-
-// one sticker: its five places (tap to move it) and its colour (tap to change it)
-function stickerLine(name, field, kind, get, set, getCol, setCol, onChange) {
-  const row = el("div", "bline");
-  const top = el("div", "bline__top");
-  const nm = el("div", "line__name");
-  nm.append(el("i", "key " + (kind === "today" ? "key--today" : kind === "any" ? "key--any" : "key--pred")), document.createTextNode(name));
-  const flag = el("span", "bline__check", "Check");
-  const chip = el("button", "bline__colour");
-  chip.type = "button";
-  const dot = el("i", "colourdot");
-  const word = el("span");
-  chip.append(dot, word);
-  top.append(nm, flag, chip);
-  const mode = kind === "today" ? "today" : "pred";
-  const scale = createScale({ label: name, onPick: i => { set(i); touched(); } });
-  scale.el.classList.add("scale--" + mode);
-  const pick = el("div", "bline__pick");
-  pick.hidden = true;
-  const paint = () => {
-    scale.set(mode === "pred" ? { today: null, pred: get(), mode: "pred" } : { today: get(), pred: null, mode: "today" });
-    dot.style.setProperty("--c", hex(COL(getCol())));
-    word.textContent = nameOf(COL(getCol()));
-    chip.setAttribute("aria-label", name + " colour: " + nameOf(COL(getCol())) + ". Change");
-    flag.hidden = !cur.unsure.has(field);
-    row.classList.toggle("is-unsure", cur.unsure.has(field));
-  };
-  function touched() { cur.unsure.delete(field); paint(); onChange(); }
-  chip.addEventListener("click", () => {
-    pick.hidden = !pick.hidden;
-    pick.textContent = "";
-    if (!pick.hidden) pick.append(swatches(name + " colour", getCol(), v => { setCol(v); pick.hidden = true; touched(); }));
-  });
-  row.append(top, scale.el, pick);
-  paint();
-  return row;
-}
-
+// ---- 3. check: the shared check screen (cardcheck.js), then Save ----------------------------------
 function check(card) {
   cur = card;
-  const pic = el("div", "booth-pic");
-  const drawPic = () => {
-    pic.textContent = "";
-    pic.append(cardRows({ id: "booth-check", today: cur.today, prediction: cur.prediction, feel: cur.feel },
-      { small: true, feel: cur.layout === "feel", colours: { today: cur.colours.today.map(COL), prediction: cur.colours.prediction.map(COL), feel: COL(cur.colours.feel) } }));
-  };
   const save = button("Save", "btn", () => keep());
   const left = el("p", "muted");
-  const lead = el("p", "lead");
-  const onChange = () => {
-    drawPic();
-    const missing = [...cur.today, ...cur.prediction].filter(v => v == null).length;
-    const doubts = cur.unsure.size;
+  const parts = checkParts(cur, () => {
+    const missing = parts.missing();
     save.disabled = missing > 0;
     left.textContent = missing ? missing + (missing === 1 ? " sticker" : " stickers") + " without a place: tap where " + (missing === 1 ? "it sits" : "they sit") + "." : "";
-    lead.textContent = cur.byHand ? "Tap where each sticker sits, and its colour."
-      : doubts ? doubts + (doubts === 1 ? " field" : " fields") + " to check, marked Check. Tap a dot to move a sticker, a colour to change it."
-      : "Read clearly. Tap a dot or a colour to correct it.";
-  };
-  const blocks = B.axes.map((ax, a) => stack("stack--s bq",
-    el("h2", "mid", (a + 1) + ". " + ax.q),
-    stickerLine("Big sticker · today", `Q${a + 1}.today`, "today", () => cur.today[a], v => { cur.today[a] = v; },
-      () => cur.colours.today[a], v => { cur.colours.today[a] = v; }, onChange),
-    stickerLine("Small sticker · prediction", `Q${a + 1}.prediction`, "pred", () => cur.prediction[a], v => { cur.prediction[a] = v; },
-      () => cur.colours.prediction[a], v => { cur.colours.prediction[a] = v; }, onChange)));
-  const feel = cur.layout === "feel" ? stack("stack--s bq",
-    el("h2", "mid", B.feel.q),
-    // any one sticker, big or small (Maks, 10 Dec: "Any one sticker.")
-    stickerLine("One sticker, big or small", "feel", "any", () => cur.feel, v => { cur.feel = v; }, () => cur.colours.feel, v => { cur.colours.feel = v; }, onChange)) : null;
-  // a clean read: Save first, the corrections under it; with doubts, the fields first
-  const fields = [...blocks, feel];
-  const clean = !cur.byHand && !cur.unsure.size;
-  mount(head("New card", "Check the card"), lead, pic,
-    ...(clean ? [actions(save)] : []),
-    ...fields,
-    ...(clean ? [] : [left, actions(save)]),
+  });
+  // the picture and Save; the corrections under "Something wrong? Fix it", open when a place is missing
+  mount(head("New card", "Check the card"), parts.lead, parts.pic, left, actions(save), parts.fix,
     actions(button("Scan again", "linkbtn", () => scan())));
-  onChange();
+  if (cur.byHand || parts.missing()) parts.openFix();
+  const missing = parts.missing();
+  save.disabled = missing > 0;
+  left.textContent = missing ? missing + (missing === 1 ? " sticker" : " stickers") + " without a place: tap where " + (missing === 1 ? "it sits" : "they sit") + "." : "";
 }
 
 // ---- 4. save: to this phone's queue first, then to the site ----------------------------------------
