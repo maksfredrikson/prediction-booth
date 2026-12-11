@@ -35,7 +35,7 @@ Online:
    there). Since the evening of 7 Dec the page opens on the camera, full screen: the card's outline,
    one button (**Scan**, experimental) and under it the way round the camera. The browser asks for
    the camera on arrival; a phone that remembers a card opens that card and asks for nothing. The card
-   reader runs in the browser (`js/cardreader.js`, plain JS, 52 KB, no OpenCV; since 10 Dec one sticker of either size on row 5 is the answer, a copy of
+   reader runs in the browser (`js/cardreader.js`, plain JS, 54 KB, no OpenCV; since 10 Dec one sticker of either size on row 5 is the answer; since 11 Dec it reads the dark Riso card from a handheld photo, a copy of
    `s3/prototypes/card-reader/browser/cardreader.js`: copy it again when the reader changes; the outline
    is passed as `guide`; `ok: false` or an error is no read, and nothing is filled in from it; when the booth card's
    feeling row does not line up it tries the 2 Dec pilot card with the years line, and a picture from the camera app

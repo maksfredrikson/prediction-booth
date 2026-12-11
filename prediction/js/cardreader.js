@@ -193,6 +193,13 @@ function quadOf(edge) {
     return hyp(p[0] - c[0], p[1] - c[1]) < 0.15 * hyp(q[2][0] - q[0][0], q[2][1] - q[0][1]) ? p : c;
   });
 }
+// the sides of the photo a shape runs along (more than 15% of that side; a clip or a finger does not count)
+function sidesTouched(lab, w, h, L) {
+  let t = 0, b = 0, l = 0, r = 0;
+  for (let x = 0; x < w; x++) { t += lab[x] === L; b += lab[(h - 1) * w + x] === L; }
+  for (let y = 0; y < h; y++) { l += lab[y * w] === L; r += lab[y * w + w - 1] === L; }
+  return (t > 0.15 * w) + (b > 0.15 * w) + (l > 0.15 * h) + (r > 0.15 * h);
+}
 function findCard(im, tone, pass) {
   const { w, h } = im, n = w * h, hsv = hsvOf(im), k0 = Math.min(w, h);
   // blur the brightness (two box passes, sigma ~ 3 px at 2000 px)
@@ -218,7 +225,9 @@ function findCard(im, tone, pass) {
   const { lab, st } = components(m, w, h, true);
   const cards = [];
   st.forEach((s, L) => {
-    if (s.border || s.area < 0.02 * n) return;
+    // a card may run off one side of the photo (held close, 11 Dec: the bottom edge on the frame, a
+    // clip on the top edge); along two or more sides it is the table or the background
+    if (s.area < 0.02 * n || sidesTouched(lab, w, h, L) > 1) return;
     const edge = [];
     for (let y = s.y0; y <= s.y1; y++) for (let x = s.x0; x <= s.x1; x++) {
       const i = y * w + x; if (lab[i] !== L) continue;
@@ -376,9 +385,29 @@ function inkMask(im, region = null) {
       mean[y * w + x] = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0));
     }
   }
-  for (let i = 0; i < n; i++) m[i] = Math.abs(g[i] - mean[i]) > 30 && hsv.s[i] < 60 ? 1 : 0;
+  for (let i = 0; i < n; i++) m[i] = Math.abs(g[i] - mean[i]) > INK_T && hsv.s[i] < 60 ? 1 : 0;
   m.mean = mean; m.gray = g; m.sat = hsv.s;
   return m;
+}
+// Print contrast. A real Riso card (11 Dec photo) has grey dots only 20-35 levels above the black once
+// scaled, card noise ~5: on a dark card 16 will do; a white card keeps 30.
+let INK_T = 30;
+// The title line: left of the top band only. Rows that are print across the whole width (the rule under
+// "PREDICTION CARD" on the 8 Dec card) are left out, so the rule does not count as title on both sides.
+// The thin title letters on the real Riso card stand ~20 levels above the black (dots 20-35): on a dark
+// card the title counts print from 14 up (10 also caught photo noise on the 6 Dec fakes).
+// band: from 3 mm on a dark card (the real Riso card: title ~4-8 mm, rule ~9.5-11 mm); the white 2 Dec card keeps 6.5
+function titleInk(im, ink, y0 = INK_T < 30 ? 3 : 6.5, y1 = 10.5) {
+  const T = INK_T < 30 ? 14 : INK_T, on = i => (Math.abs(ink.gray[i] - ink.mean[i]) > T && ink.sat[i] < 60 ? 1 : 0);
+  let l = 0, r = 0, nl = 0, nr = 0;
+  for (let y = Math.floor(y0 * S); y < Math.floor(y1 * S); y++) {
+    let a = 0, b = 0, c = 0, d = 0;
+    for (let x = Math.floor(7 * S); x < Math.floor(35 * S); x++) { a += on(y * im.w + x); c++; }
+    for (let x = Math.floor(40 * S); x < Math.floor(98 * S); x++) { b += on(y * im.w + x); d++; }
+    if ((a + b) / (c + d) > 0.25 && b / d > 0.15) continue;      // a rule across the card, not letters
+    l += a; r += b; nl += c; nr += d;
+  }
+  return [l / Math.max(nl, 1), r / Math.max(nr, 1)];
 }
 function middleRegion(w, h, m) {                                 // the middle of the card in a flat with margin m
   const r = new Uint8Array(w * h);
@@ -497,13 +526,13 @@ function alignToRows(flat, m, layout, wide) {
     // (a shadow edge or glare filling the band is not a title)
     // the title fills the left of the top line only; upside down, the 8 Dec card's Likert words (under
     // row 5) fill that line left and right alike, so the right side is subtracted
-    const gm2 = inkMask(g), tl = printInk(g, 6.5, 10.5, 7, 35, gm2), tr2 = printInk(g, 6.5, 10.5, 40, 98, gm2), t = tl - tr2;
-    cands.push({ title: Math.round((tl >= 0.006 && tl <= 0.35 && tl >= 2.5 * tr2 ? t : 0) * 1000) / 1000, raw_title: +t.toFixed(3), turned, g, pairs, err,
+    const gm2 = inkMask(g), [tl, tr2] = titleInk(g, gm2), t = tl - tr2;
+    cands.push({ title: Math.round((tl >= 0.006 && tl <= 0.35 && tl >= 2.5 * tr2 ? t : 0) * 1000) / 1000, raw_title: +t.toFixed(3), lr: [+tl.toFixed(3), +tr2.toFixed(3)], turned, g, pairs, err,
                  // found by its edges: the right way up needs little shift (upside down, the 8 Dec card's grid lands
                  // 11.6 mm off). With only the outline (wide) the shift says nothing, and the title decides.
                  shiftBin: wide ? 0 : Math.floor(Math.hypot(ox, oy) / 5) });
   }
-  tried.push({ titles: cands.map(c => [c.turned, c.raw_title]) });
+  tried.push({ titles: cands.map(c => [c.turned, c.raw_title, c.lr]) });
   cands.sort((x, y) => (y.title > 0) - (x.title > 0) || x.shiftBin - y.shiftBin || y.title - x.title || (x.turned - y.turned));
   if (!cands.length || !cands[0].title) return [m ? affineResample(flat, [[1, 0, 0], [0, 1, 0]], m) : flat, { turned: false, dots: 0, aligned: false, tried }];
   const c = cands[0];
@@ -516,6 +545,7 @@ function flatten(im, corners, layout, guessed = false) {
   let flat = warp(im, corners, m);
   const region = m ? middleRegion(flat.w, flat.h, m) : null;
   const hsv = hsvOf(flat), dark = medianU8(hsv.v, region) < 110;
+  INK_T = dark ? 16 : 30;
   if (dark) {
     let ref = m ? null : bayReference(im, corners);
     if (!ref || Math.max(...ref) < 120 || (Math.max(...ref) - Math.min(...ref)) / Math.max(...ref) > 0.2)
@@ -619,6 +649,7 @@ function findCircles(flat, dark) {
   }
   const uniq = [];
   for (const c of circles.sort((a, b) => (a.kind !== "edge") - (b.kind !== "edge") || b.cover - a.cover)) {
+    if (!(c.x >= 1 && c.x <= CARD_W - 1 && c.y >= 1 && c.y <= CARD_H - 1)) continue;   // centred off the card: a hand, a clip
     if (uniq.some(u => hyp(c.x - u.x, c.y - u.y) < 3 && Math.abs(c.d - u.d) < 3.5)) continue;
     uniq.push(c);
   }
@@ -729,12 +760,13 @@ export function readImageData(data, width, height, opts = {}) {
     const c2 = findCardNearGuide(small, orderCorners(gs));
     if (c2) tries.push([c2.map(p => [p[0] * k, p[1] * k]), "edge near outline"]);
     tries.push([orderCorners(guide.map(toIm)), "outline"]);
-  }
+  } else tries.push([[[0, 0], [im.w, 0], [im.w, im.h], [0, im.h]], "whole photo"]);   // card held close: it fills the frame
   if (!tries.length) return { ok: false, reason: "no-card", detail: "no card found: line the card up with the outline", ms: Date.now() - t0 };
-  let res, flat, first;
+  let res, flat, first; readImageData.log = [];
   for (const [corners, found] of tries) {
-    const fl = flatten(im, corners, layout, found === "outline"), info = fl.info;
-    if (found === "outline" && info.aligned) {
+    const guessed = found === "outline" || found === "whole photo";
+    const fl = flatten(im, corners, layout, guessed), info = fl.info;
+    if (guessed && info.aligned) {
       // only the outline to go on: most dots matched and the title clearly at the top only
       const other = (info.titles || []).filter(([t]) => t !== info.turned).map(([, v]) => v)[0] || 0;
       if (!(info.dots >= (layout === "feel" ? 16 : 13) && info.title_ink >= 2 * other)) info.aligned = false;
@@ -742,6 +774,7 @@ export function readImageData(data, width, height, opts = {}) {
     const circles = findCircles(fl.flat, fl.dark);
     const r = readCardLayout(circles, sizeCut(circles.map(c => c.d)), layout);
     r.dark_card = fl.dark; r.grid = info; r.found = found;
+    if (opts.debug) (readImageData.log = readImageData.log || []).push({ found, corners: corners.map(p => p.map(Math.round)), aligned: info.aligned, dots: info.dots, tried: info.tried });
     if (!first) first = [r, fl.flat];
     if (info.aligned) { res = r; flat = fl.flat; break; }
   }
