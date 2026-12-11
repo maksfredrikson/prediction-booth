@@ -336,7 +336,7 @@ export function distribution(cards, o = {}) {
 // o.small: a thumbnail (no text; every card's rows at the same heights); o.feel: the feeling row
 // (default: when the card has one); o.moved: the card's holder moved dots after a conversation
 // (rings), o.now: {today, prediction, feel}, where its dots are now (dotted lines);
-// o.colours: {today[4], prediction[4]}, the sticker colours by name: the dots are drawn in them.
+// o.colours: {today[4], prediction[4], feel}, the sticker colours by name: the dots are drawn in them.
 export function cardRows(card, o = {}) {
   defs();
   const B = o.B || BOOTH, F = B.feel, small = !!o.small;
@@ -386,7 +386,8 @@ export function cardRows(card, o = {}) {
       svg.replaceChildren();
       for (let s = 1; s <= row.n; s++) S("circle", { cx: X(s), cy: y, r: small ? 1 : 1.75, class: "h-dot" }, svg);
       const was = marksOf(card, row, F);
-      const c = o.colours && row.kind === "axis" ? { today: o.colours.today?.[row.i], pred: o.colours.prediction?.[row.i] } : null;
+      const c = !o.colours ? null : row.kind === "axis" ? { today: o.colours.today?.[row.i], pred: o.colours.prediction?.[row.i] }
+        : o.colours.feel ? { today: null, pred: o.colours.feel } : null;
       own(svg, X, y, was, row.n, { rT, rP, c });
       if (o.moved) movedMarks(svg, X, y, was, o.now ? marksOf(o.now, row, F) : null, row.n, { rT, rP });
     };

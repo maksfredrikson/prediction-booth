@@ -400,7 +400,7 @@ function check(card) {
   const drawPic = () => {
     pic.textContent = "";
     pic.append(cardRows({ id: "booth-check", today: cur.today, prediction: cur.prediction, feel: cur.feel },
-      { small: true, feel: cur.layout === "feel", colours: { today: cur.colours.today.map(COL), prediction: cur.colours.prediction.map(COL) } }));
+      { small: true, feel: cur.layout === "feel", colours: { today: cur.colours.today.map(COL), prediction: cur.colours.prediction.map(COL), feel: COL(cur.colours.feel) } }));
   };
   const save = button("Save", "btn", () => keep());
   const left = el("p", "muted");
