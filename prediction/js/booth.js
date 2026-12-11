@@ -188,7 +188,7 @@ const stop = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stre
 const leave = () => { scanning = false; run++; stop(); };
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { if (scanning) { away = true; stop(); } }
-  else if (away) { away = false; if (scanning) scan(); }
+  else if (away) { away = false; if (scanning) live(); }
 });
 addEventListener("pagehide", stop);
 
@@ -211,9 +211,12 @@ function photoInput(capture) {
   return input;
 }
 
-async function scan(message) {
+// The live camera view reads worse than a photo from the camera app (Maks's Riso card, 11 Dec): a video
+// frame is softer and its colours drift on the dark card. So a photo comes first (Maks: "Yes, photo
+// first"); the live view stays one tap away.
+async function live(message) {
   loadReader().catch(() => {});
-  if (!navigator.mediaDevices?.getUserMedia) return noCamera(message);
+  if (!navigator.mediaDevices?.getUserMedia) return scan(message, true);
   leave();
   const my = run;
   const view = el("div", "scan");
@@ -252,18 +255,23 @@ async function scan(message) {
     if (my !== run) { s.getTracks().forEach(t => t.stop()); return; }
     stream = s;
     video.srcObject = s;
-  } catch (e) { if (my === run) noCamera(message); }
+  } catch (e) { if (my === run) scan(message, true); }
 }
 
-// no live camera (refused, none, or not https): the phone's own camera app or a photo
-function noCamera(message) {
+// the phone's own camera app or a photo; the live view as a second way, unless it just failed
+function scan(message, noLive) {
+  loadReader().catch(() => {});
+  leave();
   const cam = photoInput(true), any = photoInput(false);
+  const canLive = !noLive && !!navigator.mediaDevices?.getUserMedia;
   mount(head("New card", "Take a picture of the card"),
     message ? el("p", "note", message) : null,
-    el("p", "muted", "The whole card, flat, in good light. The picture stays on this phone."),
+    el("p", "muted", "The whole card, flat, in good light, with a little room around it. The picture stays on this phone."),
     cam, any,
     actions(button("Take a picture", "btn", () => cam.click())),
-    actions(button("Choose a photo", "linkbtn", () => any.click()), button("Cards saved here", "linkbtn", savedList)));
+    actions(button("Choose a photo", "linkbtn", () => any.click()),
+      canLive ? button("Use the live camera", "linkbtn", () => live()) : null,
+      button("Cards saved here (" + saved.all().filter(s => s.state !== "undone").length + ")", "linkbtn", savedList)));
 }
 
 // The booth card has the feeling as its fifth row; the 2 Dec pilot card a years line. A picture with
@@ -293,7 +301,7 @@ async function readFrame(canvas, guide) {
 
 function missed(why) {
   mount(head("New card", "The scan could not read this card"),
-    el("p", "lead", why || "Lay the whole card flat in good light and fill the outline."),
+    el("p", "lead", why || "Lay the whole card flat in good light, with a little room around it, and take the picture again."),
     actions(button("Scan again", "btn", () => scan())),
     actions(button("Fill it in by hand", "linkbtn", () => check(blankCard()))));
 }
