@@ -138,8 +138,8 @@ export function pairBlock(card, room, roomName, you) {
       ? (you ? "You " : "Card ") + n1(card.feel) + " · room " + n1(room.feel)
       : (you ? "You " : "Card ") + n1(card.today[a]) + " → " + n1(card.prediction[a]) + " · room " + n1(room.today[a]) + " → " + n1(room.prediction[a]);
     head.append(el("span", "cmp__val", vals));
-    S("line", { x1: "0%", x2: "100%", y1: y, y2: y, class: "h-axis" }, svg);
-    for (let s = 1; s <= B.steps; s++) S("circle", { cx: X(s), cy: y, r: 3.5, class: "h-step" }, svg);
+    // the five steps as the card's printed dots, no line (Maks, 11 Dec: "make 5 steps dots, rather than circles")
+    for (let s = 1; s <= B.steps; s++) S("circle", { cx: X(s), cy: y, r: 1.75, class: "h-dot" }, svg);
     const rt = a < 0 ? null : room.today[a], rp = a < 0 ? room.feel : room.prediction[a];
     const ct = a < 0 ? null : card.today[a], cp = a < 0 ? card.feel : card.prediction[a];
     if (ok(rt)) S("circle", { cx: X(rt), cy: y, r: 11, class: "cmp__ring" }, svg);
