@@ -231,7 +231,12 @@ function drawRow(svg, row, g) {
   }
 
   // the visitor's own cards: their two dots on the line; one just added pulses for a few seconds
-  for (const c of g.mine) own(S("g", { class: "h-mine" + (g.fresh.has(c.id) ? " is-new" : "") }, svg), X, y0, marksOf(c, row, g.F), n, { rT: 11, rP: 6.8 });
+  // g.colours: Map of card id -> its sticker colours, known only for the phone's own card (wallsite.js)
+  for (const c of g.mine) {
+    const k = g.colours?.get(c.id);
+    const col = !k ? null : row.kind === "axis" ? { today: k.today?.[row.i], pred: k.prediction?.[row.i] } : k.feel ? { today: null, pred: k.feel } : null;
+    own(S("g", { class: "h-mine" + (g.fresh.has(c.id) ? " is-new" : "") }, svg), X, y0, marksOf(c, row, g.F), n, { rT: 11, rP: 6.8, c: col });
+  }
 
   // one target per step: reading what a step means
   if (g.onStep) for (let s = 1; s <= n; s++) {
@@ -319,7 +324,7 @@ export function distribution(cards, o = {}) {
     show(0);
     if (speaks) svg.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") show(0); });
     // pointing shows a step; a tap shows it too, and a second tap on the same step puts it away
-    const g = { most: sum.most, mine, fresh, F: B.feel, links, byId, onStep: speaks ? (r, s, tap) => show(tap && shown === s ? 0 : s) : null };
+    const g = { most: sum.most, mine, fresh, F: B.feel, links, byId, colours: o.colours, onStep: speaks ? (r, s, tap) => show(tap && shown === s ? 0 : s) : null };
     draws.push(() => drawRow(svg, row, g));
   });
   let w = 0;

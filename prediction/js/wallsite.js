@@ -11,6 +11,7 @@ import { el } from "./dots.js";
 import { distribution, cardRows, keyline, ownCards } from "./hist.js";
 import { PLACES, talk, loadCards, detail, label, placeFor } from "./cards.js";
 import { roomFor } from "./rooms.js";
+import { API } from "../talk/config.js";
 
 const $ = id => document.getElementById(id);
 const P0 = new URLSearchParams(location.search);
@@ -21,7 +22,12 @@ const mine = new Set(P0.get("mine") ? [P0.get("mine")] : []);
 // (js/connect.js keeps {token, card, now} on the phone; only the card's id is read). Drawn in ink
 // like every card: the page knows no sticker colours.
 const yours = new Set(mine);
-try { const id = JSON.parse(localStorage.getItem("talking-systems-card") || "null")?.card?.id; if (id) yours.add(id); } catch (e) {}
+let held = null;
+try { held = JSON.parse(localStorage.getItem("talking-systems-card") || "null"); if (held?.card?.id) yours.add(held.card.id); } catch (e) {}
+// The phone holding a card sees it in its sticker colours (Maks, 11 Dec: "when I am logged in, my circle
+// shown in color on the wall"): the server sends them only with the card's key, and only this phone sees them.
+const colours = new Map();
+const plain = v => String(v || "").replace("inside ", "").trim();
 // (?show and the wall's other options open the projector instead: see wall.html)
 // ?place=<key> (8 Dec): only that place's cards, a key of cards/places.json ("rotterdam", "thingscon",
 // "online"); no choice of places then. Shown even while it has no cards yet.
@@ -55,7 +61,7 @@ function show() {
   // the feeling row shows once a card has a feeling (the pilot cards asked the years instead)
   $("key").replaceChildren(keyline({ mine: ownCards(P.cards, yours).length > 0 }));
   $("field").replaceChildren(P.cards.length
-    ? distribution(P.cards, { mine: yours, fresh: mine, links: talk.links })
+    ? distribution(P.cards, { mine: yours, fresh: mine, links: talk.links, colours })
     : el("p", "muted", "No cards yet."));
   grid(P);
   words(P);
@@ -78,11 +84,14 @@ function grid(P) {
   box.textContent = "";
   // no text under the charts or above the cards (Maks, 11 Dec: "remove text under charts on the wall, and
   // text under 'the cards themselves'"); a card's own view still says where it is from
-  P.cards.forEach(c => {
-    const b = el("button", "cardtile");
+  // the phone's own card first, in its sticker colours (Maks, 11 Dec: "when I am logged in, my card shown
+  // in color as first on the wall source")
+  const first = P.cards.filter(c => yours.has(c.id)), rest = P.cards.filter(c => !yours.has(c.id));
+  [...first, ...rest].forEach(c => {
+    const b = el("button", "cardtile" + (yours.has(c.id) ? " cardtile--yours" : ""));
     b.type = "button";
     const own = yours.has(c.id) ? " · yours" : "";
-    b.append(cardRows(c, { small: true, ...after(c) }));
+    b.append(cardRows(c, { small: true, ...after(c), ...(colours.has(c.id) ? { colours: colours.get(c.id) } : {}) }));
     b.append(el("span", "cardtile__label", label(c) + own + said(c)));
     b.setAttribute("aria-label", "Open card: " + label(c) + own + said(c));
     b.addEventListener("click", () => open(c));
@@ -126,7 +135,7 @@ function open(c) {
   if (talk.moved.has(c.id)) notes.append(el("p", "muted", "After a conversation, its visitor moved some dots: the rings show where they were, the dotted lines where they are now."));
   const met = talk.links.filter(l => l.includes(c.id)).map(l => PLACES[0].cards.find(x => x.id === (l[0] === c.id ? l[1] : l[0]))).filter(Boolean);
   if (met.length) notes.append(el("p", "muted", "Talked with " + met.map(label).join(", ") + ": their holders connected the two cards."));
-  read.append(notes, cardRows(c, after(c)));
+  read.append(notes, cardRows(c, { ...after(c), ...(colours.has(c.id) ? { colours: colours.get(c.id) } : {}) }));
   // how the card compares to its room, under the card (Maks, 11 Dec: "move comparison to room below")
   const r = roomFor(c, PLACES);
   if (r) read.append(stackOf(el("div", "kicker", r.where ? "Next to the other cards from " + r.where : "Next to the other cards"),
@@ -139,7 +148,12 @@ function open(c) {
 }
 dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
 
-loadCards([...mine][0]).then(() => {
+const ownColours = !API || !held?.token ? Promise.resolve() : fetch(API + "/talk/mine", { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", headers: { "X-Card-Token": held.token } })
+  .then(r => (r.ok ? r.json() : null))
+  .then(d => { if (d?.colours && held.card?.id) colours.set(held.card.id, { today: d.colours.today.map(plain), prediction: d.colours.prediction.map(plain), feel: d.colours.feel ? plain(d.colours.feel) : null }); })
+  .catch(() => {});
+
+Promise.all([loadCards([...mine][0]), ownColours]).then(() => {
   show();
   // ?card=<id>: one card opened from elsewhere (the project page's row of cards), over the cards themselves
   const want = P0.get("card"), c = want && PLACES[0].cards.find(x => x.id === want);

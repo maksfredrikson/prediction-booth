@@ -448,6 +448,9 @@ async function mine(req) {
   const byId = new Map(booth.filter(x => !x.deleted).map(x => [x.id, x]));
   return json(200, {
     card: own(c),
+    // the card's own sticker colours, to the phone holding its key only: its holder sees their card in
+    // colour on the wall (Maks, 11 Dec: "when I am logged in, my circle shown in color on the wall")
+    colours: c.colours ? { today: c.colours.today || [], prediction: c.colours.prediction || [], feel: c.colours.feel ?? null } : null,
     // the cards this one is linked with: their dots only, never their comments
     links: links.filter(l => (l.a === id || l.b === id) && byId.has(l.a === id ? l.b : l.a)).sort((x, y) => when(x) - when(y))
       .map(l => ({ id: l.id, at: l.at, other: pub(byId.get(l.a === id ? l.b : l.a)), moved: l.moves?.[id]?.dots ?? null })),
