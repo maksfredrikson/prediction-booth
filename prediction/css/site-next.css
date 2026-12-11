@@ -597,3 +597,22 @@ div.cardtile { cursor: default; }
 .booth-saved__no { font-weight: var(--w-strong); }
 .booth-saved__state.is-waiting { font-weight: var(--w-strong); }
 .booth-saved__state.is-undone { color: var(--ink-3); text-decoration: line-through; }
+
+/* ---- a card against its room, and the rooms against each other (11 Dec; js/rooms.js) ---------------
+   One line per row on each statement, as on the wall: a halftone disc for today, a solid dot for the
+   prediction, the shift between them. The name of the row beside its line; on a phone, above it. */
+.cmp { display: flex; flex-direction: column; gap: var(--s5); max-width: var(--wide); }
+.cmp__q { display: flex; flex-direction: column; gap: var(--s2); }
+.cmp__text { display: flex; gap: var(--s3); align-items: baseline; }
+.cmp__no { font-family: var(--font-mono); font-size: var(--t-label); color: var(--ink-2); min-width: 1.2em; }
+.cmp__row { display: grid; grid-template-columns: minmax(8em, 30%) minmax(0, 1fr); align-items: center; gap: var(--s4); }
+.cmp__name { font-family: var(--font-mono); font-size: var(--t-label); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--ink-2); }
+.cmp__svg { width: 100%; height: 30px; display: block; overflow: visible; }
+svg .cmp__shift { stroke: var(--ink); stroke-width: 2; }
+.cmp__poles { display: grid; grid-template-columns: minmax(8em, 30%) minmax(0, 1fr) auto; gap: var(--s4); font-size: var(--t-small); color: var(--ink-2); }
+.cmp__poles span:first-child { grid-column: 2; }
+@media (max-width: 640px) {
+  .cmp__row { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+  .cmp__poles { grid-template-columns: 1fr auto; }
+  .cmp__poles span:first-child { grid-column: 1; }
+}

@@ -339,7 +339,7 @@ function showResult(card, meta) {
   view = null;
   const again = () => { state = fresh(); history.replaceState(null, "", location.pathname); go(0); };
   const actions = el("div", "actions");
-  const see = meta.preset != null ? link("scenarios.html#" + (meta.preset + 1), "Back to scenarios") : link("wall.html", "See every card");
+  const see = meta.preset != null ? link("scenarios.html#" + (meta.preset + 1), "Back to trends") : link("wall.html", "See every card");
   if (meta.mine) { see.className = "btn"; actions.append(see); }
   else { see.className = "linkbtn"; actions.append(button("Answer yourself", "btn", "next", again), see); }
 

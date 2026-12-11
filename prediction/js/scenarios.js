@@ -12,6 +12,7 @@ import { compose, titleOf, list } from "./compose.js";
 import { el } from "./dots.js";
 import { cardRows } from "./hist.js";
 import { loadCards, PLACES, label, count } from "./cards.js";
+import { meanOf, compareBlock, apart as roomsApart } from "./rooms.js";
 
 const MOST = 5;           // at most this many trends
 const FEWEST = 6;         // below this many cards there are no trends yet
@@ -159,5 +160,24 @@ loadCards().then(() => {
     const fromHash = parseInt(location.hash.slice(1), 10) - 1;
     if (found[fromHash]) open(fromHash);
   }
+  rooms();
 }).catch(() => { status.textContent = "The cards could not be loaded just now."; });
 zineCards();
+
+// the rooms compared (11 Dec, Maks: "add block of comparison between the rooms there"): each place with
+// three cards or more, as its average card. Wording: Claude's draft.
+function rooms() {
+  const rs = PLACES.slice(1).map(P => ({ P, m: meanOf(P.cards) })).filter(r => r.m.n >= 3);
+  if (rs.length < 2) return;
+  const note = [rs.map(r => r.P.name + " " + count(r.m.n)).join(", ") + ". Each room drawn as its average: the halftone disc where its cards see it today, the solid dot where they think it is going."];
+  // the two rooms furthest apart on one statement
+  let far = null;
+  for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
+    const { most } = roomsApart(rs[i].m, rs[j].m);
+    if (most && (!far || Math.abs(most.d) > Math.abs(far.most.d))) far = { most, a: rs[i].P.name, b: rs[j].P.name };
+  }
+  if (far && Math.abs(far.most.d) >= 0.5) note.push("They differ most on “" + far.most.q + "”: " + far.a + " puts where it is going at " + far.most.x + ", " + far.b + " at " + far.most.y + ".");
+  document.getElementById("rooms-note").textContent = note.join(" ");
+  document.getElementById("rooms-cmp").append(compareBlock(rs.map(r => ({ name: r.P.name + " · " + r.m.n, ...r.m }))));
+  document.getElementById("rooms").hidden = false;
+}

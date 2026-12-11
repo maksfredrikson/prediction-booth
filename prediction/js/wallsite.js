@@ -10,6 +10,7 @@ import { compose, titleOf } from "./compose.js";
 import { el } from "./dots.js";
 import { distribution, cardRows, keyline, ownCards } from "./hist.js";
 import { PLACES, talk, loadCards, detail, label, placeFor } from "./cards.js";
+import { roomFor } from "./rooms.js";
 
 const $ = id => document.getElementById(id);
 const P0 = new URLSearchParams(location.search);
@@ -116,8 +117,11 @@ function open(c) {
   const body = el("div", "cardview cardview--nophoto");
   const read = el("div", "stack");
   const notes = el("div", "stack stack--s");
+  // how the card compares to its room, where "As read by the card reader" was (Maks, 11 Dec: 'remove
+  // "as read by ...", place room comparison in this place')
+  const r = roomFor(c, PLACES);
+  if (r) r.said.forEach(t => notes.append(el("p", "muted", t)));
   if (c.source === "rotterdam" || c.source === "booth") {
-    notes.append(el("p", "muted", "As read by the card reader" + (c.unsure?.length ? ". It was unsure about " + c.unsure.map(q => "question " + q.slice(1)).join(", ") + "." : ".")));
     if (c.source === "rotterdam") notes.append(el("p", "muted", "This card answered the earlier question wording on 2 Dec. It is shown on the statements for demonstration: a dot keeps its place, because each statement names what the right end meant then."));
     if (c.years) notes.append(el("p", "muted", "This card asked the years instead of the last row: " + c.years + " years."));
   }

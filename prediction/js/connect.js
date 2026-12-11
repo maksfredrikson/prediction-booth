@@ -33,6 +33,8 @@ import { el } from "./dots.js";
 import { cardRows } from "./hist.js";
 import { compose } from "./compose.js";
 import { blankCard, fromRead, readAny, canvasOf, checkParts, COL } from "./cardcheck.js";
+import { loadCards, PLACES } from "./cards.js";
+import { compareBlock, full, roomFor } from "./rooms.js";
 import { API } from "../talk/config.js";
 import { FEELCOL } from "./piles.js";
 import { svg as qrSvg } from "./qr.js";
@@ -399,6 +401,7 @@ async function mine() {
     head("Step 1 · Your card", label(card)),
     cardRows(card, { feel: !!card.feel }),
     madeOf(card),
+    roomOf(card),
     card.wish ? el("p", "", "Is this where you want it to go? " + (WISH[card.wish] || card.wish) + ".") : null,
     commentBox,
     connectBox,
@@ -418,6 +421,27 @@ function madeOf(card) {
     el("div", "kicker", "What the booth makes of it"),
     el("p", "", t.today), el("p", "", t.prediction),
     el("p", "", (t.priceLead ? t.priceLead + " " : "") + t.price));
+}
+// the card against its room: the other cards from the same place (Maks, 11 Dec: "add info on how does a
+// card compares to the answers in the room"). Drawn once the cards are in; with fewer than three others
+// from its place, against every card so far. Wording: Claude's draft.
+let roomsIn = null;
+function roomOf(card) {
+  if (!full(card)) return null;
+  const box = stack("stack--s sec");
+  box.hidden = true;
+  roomsIn = roomsIn || loadCards();
+  roomsIn.then(() => {
+    const r = roomFor(card, PLACES);
+    if (!r) return;
+    box.append(
+      el("div", "kicker", "Your card and the room"),
+      el("h2", "mid", r.where ? "Next to the other cards from " + r.where : "Next to every other card"),
+      ...r.said.map(t => el("p", "muted", t.replace("this card puts", "you put"))),
+      compareBlock([{ name: "Your card", ...card }, { name: r.name, ...r.room }]));
+    box.hidden = false;
+  }).catch(() => {});
+  return box;
 }
 const linkTo = (text, cls) => { const a = el("a", cls, text); a.href = "connections.html"; return a; };
 // the cards this one is connected with, newest first, each opening on Your connections in its sticker

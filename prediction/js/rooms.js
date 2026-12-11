@@ -1,0 +1,107 @@
+// Cards compared with rooms (11 Dec, Maks: "on card page, add info on how does a card compares to the
+// answers in the room", and on Trends "add block of comparison between the rooms there"). A room is a
+// place in cards/places.json (Rotterdam, Amsterdam), or Online. Used by connect.js (one card against its
+// room) and scenarios.js (the rooms against each other).
+// Each statement is one line per row, as on the wall: five steps, a halftone disc where the row's today
+// sits, a solid dot where its prediction sits, and its shift between them; the hopeful statement has one
+// dot. A room is its average; a card is itself. All in ink: sticker colours are private.
+import { BOOTH as B } from "./content.js";
+import { el } from "./dots.js";
+
+const NS = "http://www.w3.org/2000/svg";
+const S = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
+const ok = v => Number.isFinite(v) && v >= 1 && v <= B.steps;
+export const full = c => [c.today, c.prediction].every(a => Array.isArray(a) && a.length === B.axes.length && a.every(ok));
+const avg = vs => { const g = vs.filter(ok); return g.length ? g.reduce((s, v) => s + v, 0) / g.length : null; };
+
+// a room's average card: today and prediction on each statement, and the hopeful statement
+export function meanOf(cards) {
+  const cs = cards.filter(full);
+  return {
+    n: cs.length,
+    today: B.axes.map((_, a) => avg(cs.map(c => c.today[a]))),
+    prediction: B.axes.map((_, a) => avg(cs.map(c => c.prediction[a]))),
+    feel: avg(cs.map(c => c.feel))
+  };
+}
+
+// the halftone of a "today" disc (as js/hist.js defines it), once per page
+function defs() {
+  if (document.getElementById("h-ht")) return;
+  const svg = S("svg", { width: 0, height: 0, style: "position:absolute", "aria-hidden": "true" }, document.body);
+  const pat = S("pattern", { id: "h-ht", width: 5, height: 5, patternUnits: "userSpaceOnUse" }, S("defs", {}, svg));
+  S("circle", { cx: 1.25, cy: 1.25, r: 1.15, class: "h-ht-dot" }, pat);
+  S("circle", { cx: 3.75, cy: 3.75, r: 1.15, class: "h-ht-dot" }, pat);
+}
+
+const H = 30;
+// x as a share of the line's width, so the line takes any width and its dots stay round
+const X = v => ((v - 0.5) / B.steps * 100).toFixed(2) + "%";
+const fmt = v => (v == null ? "no answer" : (Math.round(v * 10) / 10).toString());
+// one row on one statement: t = today, p = prediction (the hopeful statement: p only)
+function line(t, p) {
+  const svg = S("svg", { class: "cmp__svg", height: H, "aria-hidden": "true" });
+  const y = H / 2;
+  S("line", { x1: "0%", x2: "100%", y1: y, y2: y, class: "h-axis" }, svg);
+  for (let s = 1; s <= B.steps; s++) S("circle", { cx: X(s), cy: y, r: 3.5, class: "h-step" }, svg);
+  if (ok(t) && ok(p) && Math.abs(p - t) >= 0.25) S("line", { x1: X(t), x2: X(p), y1: y, y2: y, class: "cmp__shift" }, svg);
+  if (ok(t)) S("circle", { cx: X(t), cy: y, r: 10, class: "h-own-today" }, svg);
+  if (ok(p)) S("circle", { cx: X(p), cy: y, r: 6.5, class: "h-own-pred" }, svg);
+  return svg;
+}
+
+// rows: [{ name, today[4], prediction[4], feel }]; one block per statement, then the hopeful one
+export function compareBlock(rows) {
+  defs();
+  const box = el("div", "cmp");
+  const statements = [...B.axes.map((ax, a) => ({ q: ax.q, a })), { q: B.feel.q, a: -1 }];
+  statements.forEach(({ q, a }, i) => {
+    const st = el("div", "cmp__q");
+    const head = el("p", "cmp__text");
+    head.append(el("span", "cmp__no", String(i + 1)), q);
+    st.append(head);
+    rows.forEach(r => {
+      const t = a < 0 ? null : r.today[a], p = a < 0 ? r.feel : r.prediction[a];
+      const row = el("div", "cmp__row");
+      row.append(el("span", "cmp__name", r.name), line(t, p));
+      row.setAttribute("aria-label", r.name + ": " + (a < 0 ? fmt(p) : "today " + fmt(t) + ", prediction " + fmt(p)) + " of 5, from Disagree to Agree");
+      row.setAttribute("role", "img");
+      st.append(row);
+    });
+    box.append(st);
+  });
+  const poles = el("div", "cmp__poles");
+  poles.append(el("span", "", B.axes[0].l), el("span", "", B.axes[0].r));
+  box.append(poles);
+  return box;
+}
+
+// where two rows differ most: the statement whose predictions are furthest apart, and the hopeful one
+export function apart(x, y) {
+  let most = null;
+  B.axes.forEach((ax, a) => {
+    const d = (x.prediction[a] ?? NaN) - (y.prediction[a] ?? NaN);
+    if (Number.isFinite(d) && (!most || Math.abs(d) > Math.abs(most.d))) most = { a, d, q: ax.q.replace(/\.$/, ""), x: fmt(x.prediction[a]), y: fmt(y.prediction[a]) };
+  });
+  const feel = ok(x.feel) && ok(y.feel) ? { d: x.feel - y.feel, x: fmt(x.feel), y: fmt(y.feel) } : null;
+  return { most, feel };
+}
+
+// A card against its room: the other cards from the same place, or every other card when its place has
+// fewer than three others. places: PLACES from cards.js (All first). Returns null with too few to say.
+// Wording: Claude's draft.
+export function roomFor(card, places) {
+  if (!full(card)) return null;
+  const P = places.slice(1).find(p => p.cards.some(c => c.id === card.id));
+  let others = (P ? P.cards : []).filter(c => c.id !== card.id && full(c)), where = P ? P.name : null;
+  if (others.length < 3) { others = places[0].cards.filter(c => c.id !== card.id && full(c)); where = null; }
+  if (others.length < 3) return null;
+  const room = meanOf(others);
+  const { most, feel } = apart(card, room);
+  const roomIs = where ? "the room in " + where : "everyone else";
+  const said = [];
+  if (most && Math.abs(most.d) >= 0.5) said.push("Most apart from " + roomIs + " on “" + most.q + "”: this card puts where it is going at " + most.x + ", " + (where ? "the room" : "the others") + " at " + most.y + " on average.");
+  else if (most) said.push("Close to " + roomIs + " on every statement.");
+  if (feel) said.push(Math.abs(feel.d) < 0.5 ? "About as hopeful as " + roomIs + "." : (feel.d > 0 ? "More" : "Less") + " hopeful than " + roomIs + " (" + feel.x + " against " + feel.y + ").");
+  return { where, others, room, said, name: (where ? where + ", " + others.length + " other cards" : "Everyone else, " + others.length + " cards") + " (average)" };
+}
