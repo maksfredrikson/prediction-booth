@@ -1,7 +1,7 @@
 // Offline cache for the whole site (talking.systems and the booth under prediction/), since 7 Dec 2026.
 // Network first, so a new version shows at once when online; the cached copy answers when the
 // network is off or slow. Registered by prediction/js/chrome.js from every page.
-const CACHE = "talking-systems-v93";
+const CACHE = "talking-systems-v94";
 const B = "prediction/";
 const ASSETS = [
   "./", "index.html", "connect/", "connect/connections.html",

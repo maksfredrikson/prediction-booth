@@ -76,12 +76,8 @@ const said = c => (c.comments ? " · " + c.comments + (c.comments === 1 ? " comm
 function grid(P) {
   const box = $("grid");
   box.textContent = "";
-  const rot = P.cards.some(c => c.source === "rotterdam");
-  // one line per booth place shown: "The Amsterdam cards were scanned at the booth at ThingsCon, 11 Dec 2026."
-  const booths = PLACES.slice(1).filter(p => !p.pilot && p.k !== "online" && p.cards.length && P.cards.some(c => p.cards.includes(c)));
-  $("cards-note").textContent = (rot ? "8 cards from a class pilot in Rotterdam, 2 Dec, answered on the earlier question wording and shown here on the statements for demonstration. " : "")
-    + booths.map(p => "The " + p.name + " cards were scanned at the booth at " + [(p.where || "").split(",")[0], p.date].filter(Boolean).join(", ") + ". ").join("")
-    + "Open a card to read it and the comments its holder wrote.";
+  // no text under the charts or above the cards (Maks, 11 Dec: "remove text under charts on the wall, and
+  // text under 'the cards themselves'"); a card's own view still says where it is from
   P.cards.forEach(c => {
     const b = el("button", "cardtile");
     b.type = "button";
