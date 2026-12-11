@@ -92,6 +92,8 @@ function grid(P) {
 // after a conversation: rings on the card's dots, and where they are now (connect/, /talk/summary)
 const after = c => (talk.moved.has(c.id) ? { moved: true, now: talk.nowOf.get(c.id) } : {});
 
+const stackOf = (...kids) => { const s = el("div", "stack stack--s"); s.append(...kids); return s; };
+
 // ---- one card: the dots as read, the text the booth makes of them, and a comment --------
 const dialog = $("card");
 function open(c) {
@@ -116,10 +118,6 @@ function open(c) {
   const body = el("div", "cardview cardview--nophoto");
   const read = el("div", "stack");
   const notes = el("div", "stack stack--s");
-  // how the card compares to its room, where "As read by the card reader" was (Maks, 11 Dec: 'remove
-  // "as read by ...", place room comparison in this place')
-  const r = roomFor(c, PLACES);
-  if (r) notes.append(el("p", "muted", r.said.join(" ") + " " + r.scale));
   if (c.source === "rotterdam" || c.source === "booth") {
     if (c.source === "rotterdam") notes.append(el("p", "muted", "This card answered the earlier question wording on 2 Dec. It is shown on the statements for demonstration: a dot keeps its place, because each statement names what the right end meant then."));
     if (c.years) notes.append(el("p", "muted", "This card asked the years instead of the last row: " + c.years + " years."));
@@ -129,6 +127,10 @@ function open(c) {
   const met = talk.links.filter(l => l.includes(c.id)).map(l => PLACES[0].cards.find(x => x.id === (l[0] === c.id ? l[1] : l[0]))).filter(Boolean);
   if (met.length) notes.append(el("p", "muted", "Talked with " + met.map(label).join(", ") + ": their holders connected the two cards."));
   read.append(notes, cardRows(c, after(c)));
+  // how the card compares to its room, under the card (Maks, 11 Dec: "move comparison to room below")
+  const r = roomFor(c, PLACES);
+  if (r) read.append(stackOf(el("div", "kicker", r.where ? "Next to the other cards from " + r.where : "Next to the other cards"),
+    el("p", "", r.said.join(" ")), el("p", "muted small", r.scale)));
   read.append(commentBox(c));
   body.append(read);
   dialog.append(head, body);
