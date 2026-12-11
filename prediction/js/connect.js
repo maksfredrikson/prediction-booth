@@ -39,6 +39,7 @@
 import { BOOTH as B } from "./content.js";
 import { el } from "./dots.js";
 import { cardRows } from "./hist.js";
+import { compose } from "./compose.js";
 import { createScale } from "./scale.js";
 import { API } from "../talk/config.js";
 import { FEELCOL } from "./piles.js";
@@ -543,6 +544,7 @@ async function mine() {
   mount(
     head("Step 1 · Your card", label(card)),
     cardRows(card, { feel: !!card.feel }),
+    madeOf(card),
     card.wish ? el("p", "", "Is this where you want it to go? " + (WISH[card.wish] || card.wish) + ".") : null,
     commentBox,
     connectBox,
@@ -551,6 +553,16 @@ async function mine() {
       actions((() => { const a = el("a", "btn btn--plain", "See the wall"); a.href = "../prediction/wall.html"; return a; })()),
       el("p", "muted", "This phone remembers your card, so you can come back without your stickers' colours."),
       actions(button("Forget this card on this phone", "linkbtn", () => { saved.drop(); start(); }))));
+}
+// the text the booth makes of the card, as on the wall's card view (Maks, 11 Dec: "what the booth makes of it")
+function madeOf(card) {
+  const full = a => Array.isArray(a) && a.length === B.axes.length && a.every(v => v >= 1 && v <= B.steps);
+  if (!full(card.today) || !full(card.prediction)) return null;
+  const t = compose(card);
+  return stack("stack--s text",
+    el("div", "kicker", "What the booth makes of it"),
+    el("p", "", t.today), el("p", "", t.prediction),
+    el("p", "", (t.priceLead ? t.priceLead + " " : "") + t.price));
 }
 const linkTo = (text, cls) => { const a = el("a", cls, text); a.href = "connections.html"; return a; };
 
