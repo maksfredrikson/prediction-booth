@@ -1,6 +1,7 @@
 // Shared by every page: the light/dark switch and the offline cache.
 // The site is dark by default; the small dot in the navigation switches to light and back.
 import { BOOTH } from "./content.js";
+import { API } from "../talk/config.js";
 
 // The country and the question line live in the content file only; static pages get them here.
 document.querySelectorAll("[data-place]").forEach(n => { n.textContent = BOOTH.place; });
@@ -10,9 +11,29 @@ const root = document.documentElement;
 
 // Connect as a plus sticker; once this phone holds a card, a check mark (Maks, 11 Dec: "replace + with
 // check mark once logged in"). It still opens connect/, which opens the card.
+// Connected with one card or more, the sticker shows how many instead (Maks, 11 Dec: "when card connected
+// to more than 0 cards, show number in connect circle"). The count is kept on the phone
+// (talking-systems-links, also written by connect/) and asked again at most once a minute.
+const LINKS = "talking-systems-links";
+const paint = n => document.querySelectorAll("a.add").forEach(a => {
+  a.classList.add("add--done");
+  a.classList.toggle("add--n", n > 0);
+  a.dataset.n = n > 0 ? String(n) : "";
+  const t = n > 0 ? "Your card · connected with " + n + (n === 1 ? " card" : " cards") : "Your card";
+  a.setAttribute("aria-label", t); a.title = t;
+});
 try {
-  const has = JSON.parse(localStorage.getItem("talking-systems-card") || "null")?.token;
-  if (has) document.querySelectorAll("a.add").forEach(a => { a.classList.add("add--done"); a.setAttribute("aria-label", "Your card"); a.title = "Your card"; });
+  const token = JSON.parse(localStorage.getItem("talking-systems-card") || "null")?.token;
+  if (token && document.querySelector("a.add")) {
+    const kept = JSON.parse(localStorage.getItem(LINKS) || "null");
+    paint(kept?.n || 0);
+    if (API && !(kept && Date.now() - kept.at < 60000)) {
+      fetch(API + "/talk/mine", { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", headers: { "X-Card-Token": token } })
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => { if (!d) return; const n = (d.links || []).length; localStorage.setItem(LINKS, JSON.stringify({ n, at: Date.now() })); paint(n); })
+        .catch(() => {});
+    }
+  }
 } catch (e) {}
 const btn = document.querySelector(".theme");
 const light = () => root.dataset.theme === "light";

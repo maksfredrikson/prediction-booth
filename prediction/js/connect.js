@@ -98,7 +98,7 @@ function choices(label, options, current, onPick) {
 const saved = {
   get() { try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); return v && typeof v.token === "string" ? v : null; } catch (e) { return null; } },
   set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} },
-  drop() { try { localStorage.removeItem(KEY); } catch (e) {} }
+  drop() { try { localStorage.removeItem(KEY); localStorage.removeItem("talking-systems-links"); } catch (e) {} }
 };
 const ids = {
   all() { try { const a = JSON.parse(localStorage.getItem(REPLIES) || "[]"); return Array.isArray(a) ? a.filter(x => x && typeof x.id === "string") : []; } catch (e) { return []; } },
@@ -371,6 +371,8 @@ async function mine() {
   const sent = ids.of(card.id);
   target = "own";
   const links = d?.links || [];
+  // the sticker on the other pages shows how many cards this one is connected with (js/chrome.js)
+  if (d) try { localStorage.setItem("talking-systems-links", JSON.stringify({ n: links.length, at: Date.now() })); } catch (e) {}
 
   // 1 · the card and the holder's own comment on it
   const mineList = el("ul", "words");

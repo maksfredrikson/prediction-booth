@@ -70,6 +70,9 @@ button, input { font: inherit; color: inherit; }
 /* once this phone holds a card, a check mark in place of the plus (11 Dec, Maks) */
 .add--done::before { width: 34%; height: 17%; background: none; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translate(-50%, -70%) rotate(-45deg); }
 .add--done::after { display: none; }
+/* connected with one card or more: the number in place of the check mark (11 Dec, Maks) */
+.add--n::before { content: attr(data-n); width: auto; height: auto; border: 0; background: none; transform: translate(-50%, -50%);
+  font-family: var(--font-sans); font-weight: var(--w-strong); font-size: calc(var(--d) * 0.4); line-height: 1; font-variant-numeric: tabular-nums; }
 .add[aria-current="page"] { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 
 /* ---- working area --------------------------------------------------------------------------- */
