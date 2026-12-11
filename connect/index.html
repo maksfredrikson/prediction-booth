@@ -11,6 +11,11 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../prediction/fonts/geist-latin-wght.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../prediction/fonts/geist-mono-latin-wght.woff2">
 <link rel="stylesheet" href="../prediction/css/site-next.css">
+<!-- The QR code on the card opens talking.systems/connect, bare: that goes to the home page, where
+     "Connect your card" leads here (Maks, 11 Dec: people struggled to scan; "they should land on the
+     homepage, but they can still choose to connect a card by pressing a button on the homepage"). The
+     site's own links come with ?open, a code from Show my code with #with=..., and both stay here. -->
+<script>if (!location.search && !location.hash) location.replace("../");</script>
 </head>
 <!-- The card page (7 Dec): the QR code on every card opens it. It opens on the camera, full screen,
      with one button; tapping the dots is the way round it. The script is prediction/js/connect.js. -->

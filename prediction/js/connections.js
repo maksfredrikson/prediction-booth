@@ -95,7 +95,7 @@ function draw(d) {
   if (!n) return mount(head("Your connections", "No connections yet"),
     el("p", "lead", "Talking with someone who has a card? On your card's page, scan their card, or let them scan your code. Then you both see each other's card here, in its sticker colours."),
     tile(d.me, "Your card"),
-    actions(link("Back to my card", "btn", "./")));
+    actions(link("Back to my card", "btn", "./?open")));
   const grid = el("div", "conns");
   grid.append(...d.cards.slice().reverse().map(c => tile(c, "Connected " + day(c.met))), tile(d.me, "Your card"));
   mount(head("Your connections", n === 1 ? "You are connected with 1 card" : "You are connected with " + n + " cards"),
@@ -104,7 +104,7 @@ function draw(d) {
     el("p", "muted", "Your card in the middle, the cards you connected with around it" + (d.further.length ? ", and the cards they connected with further out." : ".") + " The big dot is today, the small one where it is going."),
     grid,
     status,
-    actions(link("Back to my card", "btn btn--plain", "./"), link("See the wall", "linkbtn", "../prediction/wall.html")));
+    actions(link("Back to my card", "btn btn--plain", "./?open"), link("See the wall", "linkbtn", "../prediction/wall.html")));
 }
 
 const status = el("p", "note");
@@ -114,11 +114,11 @@ async function tick(first) {
   const t = token();
   if (!t) return mount(head("Your connections", "Open your card first"),
     el("p", "lead", "This page shows the cards yours is connected with. Scan your own card on this phone first."),
-    actions(link("Open my card", "btn", "./")));
+    actions(link("Open my card", "btn", "./?open")));
   if (!API) return mount(head("Your connections", "Not connected here"), el("p", "lead", "Open talking.systems/connect/connections.html."));
   try {
     const r = await fetch(API + "/talk/circle", { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", headers: { "X-Card-Token": t } });
-    if (r.status === 401 || r.status === 404) return mount(head("Your connections", "This phone no longer holds a card"), actions(link("Open my card", "btn", "./")));
+    if (r.status === 401 || r.status === 404) return mount(head("Your connections", "This phone no longer holds a card"), actions(link("Open my card", "btn", "./?open")));
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();
     const { updated, ...rest } = d;
