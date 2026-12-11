@@ -65,7 +65,12 @@ function mount(...nodes) {
   const d = el("div", "screen stack stack--l");
   const brand = el("a", "brand", "talking.systems");
   brand.href = "../";
-  d.append(brand, ...nodes.filter(Boolean));
+  // close: back to the home page, the card stays on this phone (Maks, 11 Dec: "close my card in connect and see home")
+  const close = el("a", "close");
+  close.href = "../"; close.setAttribute("aria-label", "Close, to the home page"); close.title = "Close";
+  const bar = el("div", "topbar");
+  bar.append(brand, close);
+  d.append(bar, ...nodes.filter(Boolean));
   screen.appendChild(d);
   window.scrollTo(0, 0);
 }
@@ -203,9 +208,9 @@ function scan(noLive) {
     cam, any,
     stack("stack--s",
       actions(button(MOCK ? "Scan (test)" : "Take a picture", "btn", () => (MOCK ? readFrame(document.createElement("canvas")) : cam.click()))),
-      el("p", "note", "The whole card, flat, in good light, with a little room around it. Then check what it read.")),
-    actions(button("Choose a photo", "linkbtn", () => any.click()), canLive ? button("Use the live camera", "linkbtn", live) : null),
-    actions(button(tapLabel(), "linkbtn", byHand)),
+      el("p", "note", "The whole card, flat, in good light, with a little room around it. Then check what it read."),
+      actions(button("Choose a photo", "linkbtn", () => any.click()), canLive ? button("Use the live camera", "linkbtn", live) : null),
+      actions(button(tapLabel(), "linkbtn", byHand))),
     theirs() ? actions(button("Back to my card", "linkbtn", mine)) : null);
 }
 
@@ -267,9 +272,9 @@ async function readFrame(canvas, guide) {
 function missed(why) {
   mount(head(theirs() ? "Their card" : "Your card", theirs() ? "The scan could not read their card" : "The scan could not read your card"),
     el("p", "lead", why || "Lay the whole card flat in good light, with a little room around it, and take the picture again."),
-    actions(button("Scan again", "btn", () => scan())),
-    actions(button(theirs() ? "Tap their dots instead" : "Tap my dots instead", "linkbtn", byHand)),
-    theirs() ? actions(button("Back to my card", "linkbtn", mine)) : null);
+    stack("stack--s",
+      actions(button("Scan again", "btn", () => scan())),
+      actions(button(theirs() ? "Tap their dots instead" : "Tap my dots instead", "linkbtn", byHand), theirs() ? button("Back to my card", "linkbtn", mine) : null)));
 }
 
 // 2. correct: Maks's check screen; 3. let's go: places and colours to the server
@@ -294,8 +299,7 @@ function check(card, message) {
     parts.lead,
     parts.pic,
     theirs() ? null : el("p", "muted", "Only you see your colours. Moved a sticker after the booth? Fix it to where it is now."),
-    left, actions(go),
-    parts.fix,
+    stack("stack--s", left, actions(go), parts.fix),
     actions(button("Scan again", "linkbtn", () => scan()), theirs() ? button("Back to my card", "linkbtn", mine) : button("Back", "linkbtn", start)));
   update();
   if (cur.byHand || message || go.disabled) parts.openFix();
@@ -366,26 +370,26 @@ async function mine() {
   const mineList = el("ul", "words");
   const STATE = { ok: "Public on your card", no: "Not shown", null: "Waiting for Maks to read it" };
   comments.forEach(c => { const li = el("li"); li.append(el("q", "", c.text), el("span", "muted", " · " + STATE[c.state ?? null])); mineList.append(li); });
-  const commentBox = stack("stack--s",
+  const commentBox = stack("stack--s sec",
     el("h2", "mid", "Comment on your card"),
     el("p", "muted", "What would you add to it? Maks reads each comment first; then it is public on your card, on the wall. No names, please."),
     comments.length ? mineList : null,
     d ? commentForm(card) : el("p", "note", "Could not load your comments right now."));
 
   // 2 · connect: their card, or my code
-  const connectBox = stack("stack--s",
+  const connectBox = stack("stack--s sec",
     el("div", "kicker", "Step 2"),
     el("h2", "mid", "Connect with someone"),
     el("p", "muted", "Talking with someone who has a card? Scan it to connect the two. Then you both see each other's card in its sticker colours, with its comments, and the wall draws a line between your cards."),
-    actions(button("Scan their card", "btn", () => { target = "other"; dots = blank(); big = [null, null, null, null]; small = null; cur = null; via = "tap"; scan(); })),
-    actions(button("Show my code", "btn btn--plain", showCode)),
-    links.length ? actions(linkTo("Your connections (" + links.length + ")", "btn btn--plain")) : null);
+    actions(button("Scan their card", "btn", () => { target = "other"; dots = blank(); big = [null, null, null, null]; small = null; cur = null; via = "tap"; scan(); }),
+      button("Show my code", "btn btn--plain", showCode),
+      links.length ? linkTo("Your connections (" + links.length + ")", "btn btn--plain") : null));
 
-  const talkBox = stack("stack--s",
+  const talkBox = stack("stack--s sec",
     el("h2", "mid", "Did this card start a conversation?"),
     sent.length ? el("p", "muted", "You told us " + (sent.length === 1 ? "once" : sent.length + " times") + " from this phone. Thank you.") : null,
-    actions(button(sent.length ? "Tell about another one" : "Tell how it went", sent.length ? "btn btn--plain" : "btn", () => { reply = { talk: null, who: null, about: "" }; askTalk(); })),
-    sent.length ? actions(button("Delete my last reply", "linkbtn", () => removeReply(sent[sent.length - 1].id))) : null);
+    actions(button(sent.length ? "Tell about another one" : "Tell how it went", sent.length ? "btn btn--plain" : "btn", () => { reply = { talk: null, who: null, about: "" }; askTalk(); }),
+      sent.length ? button("Delete my last reply", "linkbtn", () => removeReply(sent[sent.length - 1].id)) : null));
 
   mount(
     head("Step 1 · Your card", label(card)),
@@ -395,9 +399,10 @@ async function mine() {
     commentBox,
     connectBox,
     talkBox,
-    stack("stack--s",
-      actions((() => { const a = el("a", "btn btn--plain", "See the wall"); a.href = "../prediction/wall.html"; return a; })()),
-      el("p", "muted", "This phone remembers your card, so you can come back without your stickers' colours."),
+    stack("stack--s sec",
+      actions((() => { const a = el("a", "btn btn--plain", "See the wall"); a.href = "../prediction/wall.html"; return a; })(),
+        (() => { const a = el("a", "btn btn--plain", "Close"); a.href = "../"; return a; })()),
+      el("p", "muted", "This phone remembers your card: Close keeps it, so you can come back without your stickers' colours."),
       actions(button("Forget this card on this phone", "linkbtn", () => { saved.drop(); start(); }))));
 }
 // the text the booth makes of the card, as on the wall's card view (Maks, 11 Dec: "what the booth makes of it")

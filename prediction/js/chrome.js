@@ -7,6 +7,13 @@ document.querySelectorAll("[data-place]").forEach(n => { n.textContent = BOOTH.p
 document.querySelectorAll("[data-line]").forEach(n => { n.textContent = BOOTH.line; });
 
 const root = document.documentElement;
+
+// Connect as a plus sticker; once this phone holds a card, a check mark (Maks, 11 Dec: "replace + with
+// check mark once logged in"). It still opens connect/, which opens the card.
+try {
+  const has = JSON.parse(localStorage.getItem("talking-systems-card") || "null")?.token;
+  if (has) document.querySelectorAll("a.add").forEach(a => { a.classList.add("add--done"); a.setAttribute("aria-label", "Your card"); a.title = "Your card"; });
+} catch (e) {}
 const btn = document.querySelector(".theme");
 const light = () => root.dataset.theme === "light";
 const label = () => { if (btn) btn.setAttribute("aria-label", light() ? "Switch to dark" : "Switch to light"); };
