@@ -34,17 +34,16 @@
 
 <main class="main">
   <section class="stack stack--l" aria-labelledby="hero-h">
+    <!-- 11 Dec (Maks): no small line above the question, and in place of the card's description what
+         a visitor gets by scanning ("more benefit-action text, like 'scan your card to read it'"). The
+         first and third sentences are his how-to sheet's; the rest is Claude's draft. -->
     <div class="head">
-      <div class="kicker">Prediction Booth · ThingsCon, Amsterdam, 11 Dec 2026</div>
       <h1 class="display" id="hero-h" data-line>Where is technology taking society?</h1>
     </div>
-    <p class="lead">Cards that start conversations. Five statements on a paper card, each from disagree to agree: a big sticker for where the country is today, a small one for where you think it is going. The last, how hopeful you are, takes one sticker.</p>
-    <div class="stack stack--s">
-      <div class="actions" id="heroActions">
-        <a class="btn" href="connect/?open">Connect your card</a>
-        <a class="btn btn--plain" href="prediction/wall.html">Open the wall</a>
-      </div>
-      <p class="muted small read" id="heroNote">Scan your card to read it. Scan someone else’s to connect. No names.</p>
+    <p class="lead" id="heroLead">Scan your card to read it: what the booth makes of your stickers, and how you compare with the room. Scan someone else’s to connect, and see each other’s card in its colours. No names.</p>
+    <div class="actions" id="heroActions">
+      <a class="btn" href="connect/?open">Connect your card</a>
+      <a class="btn btn--plain" href="prediction/wall.html">Open the wall</a>
     </div>
   </section>
 
@@ -92,7 +91,7 @@
       const own = make("a", "btn btn--plain", "Your card");
       own.href = "connect/?open";
       $("heroActions").replaceChildren(go, own);
-      $("heroNote").textContent = "Talking with someone who has a card? Scan it to connect the two. Then you both see each other’s card in its sticker colours.";
+      $("heroLead").textContent = "Talking with someone who has a card? Scan it to connect the two. Then you both see each other’s card in its sticker colours.";
     }
   } catch (e) {}
   const SHOWN = 24;       // the row holds this many cards; its last tile leads to all of them
