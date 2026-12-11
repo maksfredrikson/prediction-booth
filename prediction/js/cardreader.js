@@ -22,7 +22,8 @@ const ROWS = {
 export const ROW_Y = [...ROWS["6dec"]];
 const YEAR_LABELS = [5, 10, 15, 20, 25, 30];
 const YEAR_X = [5, 14, 24, 34, 44, 54].map((c, i) => 7 + (c + String(YEAR_LABELS[i]).length / 2) * CW);
-export const COLOURS = ["red", "yellow", "green", "blue", "pink", "white"];
+// no pink: the booth has no pink stickers (Maks, 11 Dec); purple-pink hues go to the nearest of blue or red
+export const COLOURS = ["red", "yellow", "green", "blue", "white"];
 const S = 8, W = CARD_W * S, H = CARD_H * S;                   // flattened card: 8 px/mm, 840 x 1184
 const GRIDS = {};                                               // printed dots: Q1-Q4 (+ the feeling row)
 for (const [k, rows] of Object.entries(ROWS)) {
@@ -325,6 +326,15 @@ function homography(src, dst) {                                // maps src -> ds
   }
   const h = solve(A, b); return h && [...h, 1];
 }
+function homographyLsq(src, dst) {                            // least squares over 4+ point pairs
+  const N = Array.from({ length: 8 }, () => new Array(8).fill(0)), r = new Array(8).fill(0);
+  src.forEach(([x, y], i) => {
+    const [u, v] = dst[i];
+    for (const [row, b] of [[[x, y, 1, 0, 0, 0, -u * x, -u * y], u], [[0, 0, 0, x, y, 1, -v * x, -v * y], v]])
+      for (let a = 0; a < 8; a++) { r[a] += row[a] * b; for (let c = 0; c < 8; c++) N[a][c] += row[a] * row[c]; }
+  });
+  return solve(N, r);
+}
 function sample(im, x, y, out, k) {                             // bilinear, border replicated
   x = Math.min(Math.max(x, 0), im.w - 1.001); y = Math.min(Math.max(y, 0), im.h - 1.001);
   const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = y0 * im.w + x0, j = i + im.w;
@@ -340,6 +350,13 @@ function warp(im, corners, m = 0) {
     sample(im, (Hm[0] * X + Hm[1] * Y + Hm[2]) / z, (Hm[3] * X + Hm[4] * Y + Hm[5]) / z, o, y * ow + x);
   }
   return o;
+}
+// On a dark card neither the black paper (warm brown on the Riso card) nor whatever lies around the card
+// in a phone photo is white: balancing fully on it turned green stickers blue (11 Dec). Keep the
+// brightness, but tilt the channels at most 1.2x apart.
+function gentle(ref) {
+  const g = ref.map(v => 1 / Math.max(v, 1)), m = Math.cbrt(g[0] * g[1] * g[2]), k = Math.sqrt(1.2);
+  return g.map(x => 1 / Math.min(Math.max(x, m / k), m * k));
 }
 function scaleBy(im, ref) {
   const o = newImg(im.w, im.h);
@@ -385,8 +402,12 @@ function inkMask(im, region = null) {
       mean[y * w + x] = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0));
     }
   }
-  for (let i = 0; i < n; i++) m[i] = Math.abs(g[i] - mean[i]) > INK_T && hsv.s[i] < 60 ? 1 : 0;
-  m.mean = mean; m.gray = g; m.sat = hsv.s;
+  // print is unsaturated; on a dark card the warm brown paper (and grey print on it) can read saturated
+  // once balanced gently, so there anything dim counts too (stickers are far brighter)
+  const sat = new Uint8Array(n);
+  for (let i = 0; i < n; i++) sat[i] = hsv.s[i] < 60 || (INK_T < 30 && hsv.v[i] < 90) ? 0 : 255;
+  for (let i = 0; i < n; i++) m[i] = Math.abs(g[i] - mean[i]) > INK_T && sat[i] < 60 ? 1 : 0;
+  m.mean = mean; m.gray = g; m.sat = sat;
   return m;
 }
 // Print contrast. A real Riso card (11 Dec photo) has grey dots only 20-35 levels above the black once
@@ -487,7 +508,7 @@ function affineResample(im, A, m = 0) {                          // g(p) = f(lin
 // The booth card's feeling row has the same five dots as the questions: using it as a fifth row of
 // anchors keeps the fit from slipping one row when the title is out of view.
 function alignToDots(flat, m = 0, layout = "feel", wide = false) {
-  let best = null;
+  let best = null; alignToRows.fits = [];
   for (const rows of layout === "feel" ? ["8dec", "6dec"] : ["6dec"]) {
     useRows(rows);
     const [g, info] = alignToRows(flat, m, layout, wide);
@@ -498,6 +519,7 @@ function alignToDots(flat, m = 0, layout = "feel", wide = false) {
       best = { score, rows, g, info };
   }
   useRows(best.rows);
+  best.info.fits = alignToRows.fits;
   return [best.g, best.info];
 }
 function alignToRows(flat, m, layout, wide) {
@@ -512,6 +534,7 @@ function alignToRows(flat, m, layout, wide) {
       if (f2 && (!fit || f2.pairs > fit.pairs)) fit = f2;
     }
     tried.push({ turned, dots: dots.length, pairs: fit && fit.pairs, err: fit && +fit.err.toFixed(2), A: fit && fit.A.map(r => r.map(v => +v.toFixed(2))) });
+    if (fit) (alignToRows.fits = alignToRows.fits || []).push({ turned, pairs: fit.pairs, err: fit.err, A: fit.A, w: f.w, h: f.h, m, dots, grid: GRID });
     if (!fit) continue;
     const { A, pairs, err } = fit, a = A[0][0], b = A[0][1], c = A[1][0], d = A[1][1];
     const tr = a * a + b * b + c * c + d * d, det = a * d - b * c, disc = Math.sqrt(Math.max(tr * tr / 4 - det * det, 0));
@@ -550,7 +573,7 @@ function flatten(im, corners, layout, guessed = false) {
     let ref = m ? null : bayReference(im, corners);
     if (!ref || Math.max(...ref) < 120 || (Math.max(...ref) - Math.min(...ref)) / Math.max(...ref) > 0.2)
       ref = [medianU8(flat.r, region), medianU8(flat.g, region), medianU8(flat.b, region)].map(x => x * 235 / 28);
-    flat = scaleBy(flat, ref);
+    flat = scaleBy(flat, gentle(ref));
   } else flat = whiteBalance(flat, region);
   const [g, info] = alignToDots(flat, m, layout, guessed);
   return { flat: g, dark, info };
@@ -561,8 +584,11 @@ function colourClasses(hsv, dark) {
   const n = hsv.h.length, cls = new Int8Array(n).fill(-1);
   for (let i = 0; i < n; i++) {
     const h = hsv.h[i], s = hsv.s[i], v = hsv.v[i];
-    if (s > 70 && v > 60) cls[i] = (h < 8 || h >= 165) ? 0 : h < 35 ? 1 : h < 85 ? 2 : h < 130 ? 3 : 4;
-    else if (dark && s <= 70 && v > 150) cls[i] = 5;
+    // green|blue at 88: white-balanced pilot stickers are green 76-79, blue 93-107; the mint greens on the
+    // 11 Dec Riso photos sit at 79-84 under a phone's light
+    // red|yellow at 16: pilot red 2-11, yellow 25-27; the Riso photo's orange-red 8-11
+    if (s > 70 && v > 60) cls[i] = (h < 16 || h >= 148) ? 0 : h < 35 ? 1 : h < 88 ? 2 : 3;
+    else if (dark && s <= 70 && v > 150) cls[i] = 4;
   }
   cls.fill(-1, 0, Math.floor(13 * S) * W);                      // nothing above the header rule
   return cls;
@@ -649,7 +675,9 @@ function findCircles(flat, dark) {
   }
   const uniq = [];
   for (const c of circles.sort((a, b) => (a.kind !== "edge") - (b.kind !== "edge") || b.cover - a.cover)) {
-    if (!(c.x >= 1 && c.x <= CARD_W - 1 && c.y >= 1 && c.y <= CARD_H - 1)) continue;   // centred off the card: a hand, a clip
+    if (!(c.x >= 4 && c.x <= CARD_W - 4 && c.y >= 4 && c.y <= CARD_H - 4)) continue;   // centred at the card's very edge: a hand, a clip
+    // near the edge only a clear circle: a hand along the card gives an arc a third round (11 Dec photo 2)
+    if (c.kind === "edge" && c.cover < 0.6 && (c.x < 10 || c.x > CARD_W - 10 || c.y < 10 || c.y > CARD_H - 10)) continue;
     if (uniq.some(u => hyp(c.x - u.x, c.y - u.y) < 3 && Math.abs(c.d - u.d) < 3.5)) continue;
     uniq.push(c);
   }
@@ -774,6 +802,12 @@ export function readImageData(data, width, height, opts = {}) {
     const circles = findCircles(fl.flat, fl.dark);
     const r = readCardLayout(circles, sizeCut(circles.map(c => c.d)), layout);
     r.dark_card = fl.dark; r.grid = info; r.found = found;
+    // only the outline or the whole photo to go on, and the dots fit but not well enough to trust (a card
+    // much smaller than the frame, 11 Dec): take where the dots say the card is and read again from there
+    if (guessed && !info.aligned && !tries.some(t => t[1] === "found by dots")) {
+      const c2 = cornersFromDots(corners, info.fits || []);
+      if (c2) tries.push([c2, "found by dots"]);
+    }
     if (opts.debug) (readImageData.log = readImageData.log || []).push({ found, corners: corners.map(p => p.map(Math.round)), aligned: info.aligned, dots: info.dots, tried: info.tried });
     if (!first) first = [r, fl.flat];
     if (info.aligned) { res = r; flat = fl.flat; break; }
@@ -788,6 +822,36 @@ export function readImageData(data, width, height, opts = {}) {
   out.ms = Date.now() - t0;
   if (opts.debug) { out.debug = res; out.flat = flat; }
   return out;
+}
+
+// The card's corners in the photo from a dot fit made on a flat warped from `corners` (with margin m):
+// the fit maps the printed grid into that flat, so the card's own corners go the same way and back.
+function cornersFromDots(corners, fits) {
+  const f = fits.filter(x => x.pairs >= 10 && x.err < 1).sort((a, b) => b.pairs - a.pairs || a.err - b.err)[0];
+  if (!f) return null;
+  const Hm = homography([[0, 0], [W - 1, 0], [W - 1, H - 1], [0, H - 1]], corners); if (!Hm) return null;
+  const M = f.m * S;
+  const toPhoto = ([mx, my]) => {                               // a point in the fit's flat (card mm) -> photo px
+    let fx = (mx + f.m) * S, fy = (my + f.m) * S;
+    if (f.turned) { fx = f.w - 1 - fx; fy = f.h - 1 - fy; }
+    const X = fx - M, Y = fy - M, z = Hm[6] * X + Hm[7] * Y + 1;
+    return [(Hm[0] * X + Hm[1] * Y + Hm[2]) / z, (Hm[3] * X + Hm[4] * Y + Hm[5]) / z];
+  };
+  // the printed dots the fit matched, each with its place on the card: a perspective fit through them
+  // (the photo's perspective and a bowed card defeat a straight-line fit at the card's far ends)
+  const src = [], dst = [];
+  for (const [gx, gy] of f.grid) {
+    const px = f.A[0][0] * gx + f.A[0][1] * gy + f.A[0][2], py = f.A[1][0] * gx + f.A[1][1] * gy + f.A[1][2];
+    let bd = 2.5, bj = -1; f.dots.forEach((d, j) => { const dd = hyp(d[0] - px, d[1] - py); if (dd < bd) { bd = dd; bj = j; } });
+    if (bj >= 0) { src.push([gx, gy]); dst.push(toPhoto(f.dots[bj])); }
+  }
+  const Hp = src.length >= 8 && homographyLsq(src, dst);
+  const out = [[0, 0], [CARD_W, 0], [CARD_W, CARD_H], [0, CARD_H]].map(([x, y]) => {
+    if (Hp) { const z = Hp[6] * x + Hp[7] * y + 1; return [(Hp[0] * x + Hp[1] * y + Hp[2]) / z, (Hp[3] * x + Hp[4] * y + Hp[5]) / z]; }
+    return toPhoto([f.A[0][0] * x + f.A[0][1] * y + f.A[0][2], f.A[1][0] * x + f.A[1][1] * y + f.A[1][2]]);
+  });
+  const [wq, hq] = quadWH(out);
+  return hq / wq > 1.2 && hq / wq < 1.65 ? out : null;
 }
 
 // The read the page uses: booth-record shape (today, prediction, feel, colours, check) plus
