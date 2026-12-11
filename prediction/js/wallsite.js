@@ -11,7 +11,7 @@ import { el } from "./dots.js";
 import { distribution, cardRows, keyline, ownCards } from "./hist.js";
 import { PLACES, talk, loadCards, detail, label, placeFor } from "./cards.js";
 import { roomFor } from "./rooms.js";
-import { API } from "../talk/config.js";
+import { heldCard, heldColours } from "./held.js";
 
 const $ = id => document.getElementById(id);
 const P0 = new URLSearchParams(location.search);
@@ -22,12 +22,11 @@ const mine = new Set(P0.get("mine") ? [P0.get("mine")] : []);
 // (js/connect.js keeps {token, card, now} on the phone; only the card's id is read). Drawn in ink
 // like every card: the page knows no sticker colours.
 const yours = new Set(mine);
-let held = null;
-try { held = JSON.parse(localStorage.getItem("talking-systems-card") || "null"); if (held?.card?.id) yours.add(held.card.id); } catch (e) {}
+const held = heldCard();
+if (held?.card?.id) yours.add(held.card.id);
 // The phone holding a card sees it in its sticker colours (Maks, 11 Dec: "when I am logged in, my circle
 // shown in color on the wall"): the server sends them only with the card's key, and only this phone sees them.
 const colours = new Map();
-const plain = v => String(v || "").replace("inside ", "").trim();
 // (?show and the wall's other options open the projector instead: see wall.html)
 // ?place=<key> (8 Dec): only that place's cards, a key of cards/places.json ("rotterdam", "thingscon",
 // "online"); no choice of places then. Shown even while it has no cards yet.
@@ -148,10 +147,7 @@ function open(c) {
 }
 dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
 
-const ownColours = !API || !held?.token ? Promise.resolve() : fetch(API + "/talk/mine", { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", headers: { "X-Card-Token": held.token } })
-  .then(r => (r.ok ? r.json() : null))
-  .then(d => { if (d?.colours && held.card?.id) colours.set(held.card.id, { today: d.colours.today.map(plain), prediction: d.colours.prediction.map(plain), feel: d.colours.feel ? plain(d.colours.feel) : null }); })
-  .catch(() => {});
+const ownColours = heldColours().then(h => { if (h) colours.set(h.id, h.colours); });
 
 Promise.all([loadCards([...mine][0]), ownColours]).then(() => {
   show();

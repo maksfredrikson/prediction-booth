@@ -116,7 +116,9 @@ export function roomFor(card, places, you) {
 
 // The card and its room on one line per statement: the card's today (halftone) and prediction (solid),
 // the room's average as two rings, today (big) and prediction (small).
-export function pairBlock(card, room, roomName, you) {
+// colours: the card's sticker colours, given only on the phone holding it (connect.js)
+const HEX = { red: "#e8483b", yellow: "#f4c22f", green: "#3cae5c", blue: "#3b80db", pink: "#f07db3", white: "#f3efe6" };
+export function pairBlock(card, room, roomName, you, colours) {
   defs();
   const box = el("div", "cmp cmp--pair");
   const key = el("div", "cmp__key");
@@ -144,8 +146,9 @@ export function pairBlock(card, room, roomName, you) {
     const ct = a < 0 ? null : card.today[a], cp = a < 0 ? card.feel : card.prediction[a];
     if (ok(rt)) S("circle", { cx: X(rt), cy: y, r: 11, class: "cmp__ring" }, svg);
     if (ok(rp)) S("circle", { cx: X(rp), cy: y, r: 7, class: "cmp__ring" }, svg);
-    if (ok(ct)) S("circle", { cx: X(ct), cy: y, r: 9, class: "h-own-today" }, svg);
-    if (ok(cp)) S("circle", { cx: X(cp), cy: y, r: 5.5, class: "h-own-pred" }, svg);
+    const kt = a < 0 ? null : HEX[colours?.today?.[a]], kp = HEX[a < 0 ? colours?.feel : colours?.prediction?.[a]];
+    if (ok(ct)) S("circle", { cx: X(ct), cy: y, r: 9, ...(kt ? { fill: kt, class: "h-sticker" } : { class: "h-own-today" }) }, svg);
+    if (ok(cp)) S("circle", { cx: X(cp), cy: y, r: 5.5, ...(kp ? { fill: kp, class: "h-sticker" } : { class: "h-own-pred" }) }, svg);
     st.setAttribute("role", "img");
     st.setAttribute("aria-label", q + " " + (a < 0 ? "Card " + fmt(cp) + ", room " + fmt(rp) : "Today: card " + fmt(ct) + ", room " + fmt(rt) + ". Going to: card " + fmt(cp) + ", room " + fmt(rp)) + ". Of 5, from Disagree to Agree.");
     st.append(head, svg);

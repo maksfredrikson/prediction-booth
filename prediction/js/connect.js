@@ -35,6 +35,7 @@ import { reading } from "./reading.js";
 import { blankCard, fromRead, readAny, canvasOf, checkParts, COL } from "./cardcheck.js";
 import { loadCards, PLACES } from "./cards.js";
 import { pairBlock, full, roomFor } from "./rooms.js";
+import { tidy } from "./held.js";
 import { API } from "../talk/config.js";
 import { FEELCOL } from "./piles.js";
 import { svg as qrSvg } from "./qr.js";
@@ -51,6 +52,7 @@ const screen = document.getElementById("screen");
 const blank = () => ({ today: [null, null, null, null], prediction: [null, null, null, null], feel: null });
 let dots = blank();
 let big = [null, null, null, null], small = null;   // what goes to the server: places and colours
+let myColours = null;   // the held card's sticker colours (/talk/mine), drawn on this phone only
 let cur = null;         // the card on the check screen (cardcheck.js): dots, colours, what to check
 let via = "tap";        // "scan" when the card came from a scan
 let target = "own";     // "other": the card being read is someone else's, to link with (never to open)
@@ -367,6 +369,8 @@ async function mine() {
     } catch (e) {}
   }
   const card = d?.card || s.card;
+  // your card in its sticker colours, on this phone only (Maks, 11 Dec: "I should see my card in color once logged in")
+  myColours = tidy(d?.colours);
   const comments = d?.comments || [];
   const sent = ids.of(card.id);
   target = "own";
@@ -401,7 +405,7 @@ async function mine() {
 
   mount(
     head("Step 1 · Your card", label(card)),
-    cardRows(card, { feel: !!card.feel }),
+    cardRows(card, { feel: !!card.feel, ...(myColours ? { colours: myColours } : {}) }),
     madeOf(card),
     roomOf(card),
     card.wish ? el("p", "", "Is this where you want it to go? " + (WISH[card.wish] || card.wish) + ".") : null,
@@ -437,7 +441,7 @@ function roomOf(card) {
       el("h2", "mid", r.where ? "Next to the other cards from " + r.where : "Next to every other card"),
       el("p", "", r.said.join(" ")),
       el("p", "muted small", r.scale),
-      pairBlock(card, r.room, r.name, true));
+      pairBlock(card, r.room, r.name, true, myColours));
     box.hidden = false;
   }).catch(() => {});
   return box;
@@ -547,7 +551,7 @@ function feelTag(c) {
 function compare(d, fresh) {
   const me = d.me, other = d.other, l = d.link;
   const st = starter(me, other);
-  const side = (c, who) => { const box = el("div", "cardtile"); box.append(cardRows(c, { small: true, feel: !!c.feel }), el("span", "cardtile__label", who), feelTag(c) || el("span")); return box; };
+  const side = (c, who) => { const box = el("div", "cardtile"); box.append(cardRows(c, { small: true, feel: !!c.feel, ...(c === me && myColours ? { colours: myColours } : {}) }), el("span", "cardtile__label", who), feelTag(c) || el("span")); return box; };
   const pair = el("div", "pair");
   pair.append(side(me, "You · " + label(me)), side(other, "Them · " + label(other)));
   const step = (c, a) => "today " + B.levels[c.today[a] - 1] + ", going to " + B.levels[c.prediction[a] - 1];

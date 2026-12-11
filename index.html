@@ -80,6 +80,7 @@
 <script type="module">
   import { PLACES, talk, loadCards, detail, label, count } from "./prediction/js/cards.js";
   import { cardRows } from "./prediction/js/hist.js";
+  import { heldColours } from "./prediction/js/held.js";
   const $ = id => document.getElementById(id);
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   // a phone that holds a card is asked to connect with someone (Maks, 11 Dec: "when i am logged in with my
@@ -95,20 +96,23 @@
     }
   } catch (e) {}
   const SHOWN = 24;       // the row holds this many cards; its last tile leads to all of them
-  loadCards().then(() => {
+  // the phone holding a card sees it first, in its sticker colours (Maks, 11 Dec: "I should see my card in
+  // color once logged in")
+  Promise.all([loadCards(), heldColours()]).then(([, held]) => {
     const all = PLACES[0], strip = $("strip");
     $("detail").textContent = detail(all);
     if (!all.cards.length) { strip.replaceWith(make("p", "muted", "No cards yet.")); return; }
     // the newest first: the cards scanned at the booth and the online ones carry their time, the pilot's do not
     const at = c => Date.parse(c.at) || 0;
-    const cards = all.cards.map((c, i) => [c, i]).sort((a, b) => at(b[0]) - at(a[0]) || a[1] - b[1]).map(x => x[0]);
+    const cards = all.cards.map((c, i) => [c, i]).sort((a, b) => (b[0].id === held?.id) - (a[0].id === held?.id) || at(b[0]) - at(a[0]) || a[1] - b[1]).map(x => x[0]);
     cards.slice(0, SHOWN).forEach(c => {
       const a = make("a", "cardtile");
       a.href = "prediction/wall.html?card=" + encodeURIComponent(c.id) + "#cards";
       // after a conversation: rings on the card's dots, and where they are now (as on the wall)
-      a.append(cardRows(c, { small: true, ...(talk.moved.has(c.id) ? { moved: true, now: talk.nowOf.get(c.id) } : {}) }),
-        make("span", "cardtile__label", label(c)));
-      a.setAttribute("aria-label", "Open card: " + label(c));
+      const yours = c.id === held?.id;
+      a.append(cardRows(c, { small: true, ...(talk.moved.has(c.id) ? { moved: true, now: talk.nowOf.get(c.id) } : {}), ...(yours ? { colours: held.colours } : {}) }),
+        make("span", "cardtile__label", label(c) + (yours ? " · yours" : "")));
+      a.setAttribute("aria-label", "Open card: " + label(c) + (yours ? " · yours" : ""));
       strip.append(a);
     });
     const more = make("a", "strip__all label");
