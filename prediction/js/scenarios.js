@@ -8,7 +8,8 @@
 // and prediction. It is named, read and opened as a card on the wall is (compose.js, hist.js).
 // Below the trends, the zine's two scenarios, written, not given. scenarios.html#2 opens the second trend.
 import { BOOTH as B, level } from "./content.js";
-import { compose, titleOf, list } from "./compose.js";
+import { titleOf, list } from "./compose.js";
+import { reading } from "./reading.js";
 import { el } from "./dots.js";
 import { cardRows } from "./hist.js";
 import { loadCards, PLACES, label, count } from "./cards.js";
@@ -102,10 +103,7 @@ function open(n) {
   notes.append(el("p", "muted", shared(g)),
     el("p", "muted", "Drawn as its typical card: on each statement the middle answer of its " + count(g.cards.length) + ", today and prediction."));
   read.append(notes, cardRows(g.card));
-  const text = compose(g.card);
-  const words = el("div", "stack stack--s text");
-  words.append(el("div", "kicker", "How this prediction might be interpreted"), el("p", "", text.today), el("p", "", text.prediction),
-    el("p", "", (text.priceLead ? text.priceLead + " " : "") + text.price));
+  const words = reading(g.card, "How this prediction might be interpreted");
   const who = el("div", "stack stack--s");
   const links = el("p", "trend__cards");
   g.cards.forEach((c, i) => {

@@ -88,20 +88,60 @@ export function apart(x, y) {
 }
 
 // A card against its room: the other cards from the same place, or every other card when its place has
-// fewer than three others. places: PLACES from cards.js (All first). Returns null with too few to say.
+// fewer than three others. places: PLACES from cards.js (All first). you: true on the holder's own card
+// page ("you"), else "this card". Returns null with too few to say. Two sentences, today and where it is
+// going, from the average of the card's step differences from the room (Maks, 11 Dec: "make 'Next to the
+// other cards' block simpler, focus on comparing today and prediction in some concise way").
 // Wording: Claude's draft.
-export function roomFor(card, places) {
+export function roomFor(card, places, you) {
   if (!full(card)) return null;
   const P = places.slice(1).find(p => p.cards.some(c => c.id === card.id));
   let others = (P ? P.cards : []).filter(c => c.id !== card.id && full(c)), where = P ? P.name : null;
   if (others.length < 3) { others = places[0].cards.filter(c => c.id !== card.id && full(c)); where = null; }
   if (others.length < 3) return null;
   const room = meanOf(others);
-  const { most, feel } = apart(card, room);
-  const roomIs = where ? "the room in " + where : "everyone else";
-  const said = [];
-  if (most && Math.abs(most.d) >= 0.5) said.push("Most apart from " + roomIs + " on “" + most.q + "”: this card puts where it is going at " + most.x + ", " + (where ? "the room" : "the others") + " at " + most.y + " on average.");
-  else if (most) said.push("Close to " + roomIs + " on every statement.");
-  if (feel) said.push(Math.abs(feel.d) < 0.5 ? "About as hopeful as " + roomIs + "." : (feel.d > 0 ? "More" : "Less") + " hopeful than " + roomIs + " (" + feel.x + " against " + feel.y + ").");
-  return { where, others, room, said, name: (where ? where + ", " + others.length + " other cards" : "Everyone else, " + others.length + " cards") + " (average)" };
+  const lean = k => B.axes.reduce((d, _, a) => d + card[k][a] - room[k][a], 0) / B.axes.length;
+  const them = where ? "the room" : "the others";
+  const say = (head, d) => head + (you ? "you " : "this card ") + (Math.abs(d) < 0.35
+    ? (you ? "see" : "sees") + " it much as " + them + " " + (where ? "does." : "do.")
+    : (you ? "lean" : "leans") + " more toward " + (d > 0 ? "agree" : "disagree") + " than " + them + ".");
+  const said = [say("Today ", lean("today")), say("Where it is going, ", lean("prediction"))];
+  return { where, others, room, said, name: where ? where + ", " + others.length + " other cards" : "Everyone else, " + others.length + " cards" };
+}
+
+// The card and its room on one line per statement: the card's today (halftone) and prediction (solid),
+// the room's average as two rings, today (big) and prediction (small).
+export function pairBlock(card, room, roomName, you) {
+  defs();
+  const box = el("div", "cmp cmp--pair");
+  const key = el("div", "cmp__key");
+  const mark = (cls, r) => { const s = S("svg", { width: 22, height: 22, viewBox: "0 0 22 22", "aria-hidden": "true" }); S("circle", { cx: 11, cy: 11, r, class: cls }, s); return s; };
+  const item = (nodes, text) => { const i = el("span", "cmp__keyitem"); i.append(...nodes, text); return i; };
+  key.append(item([mark("h-own-today", 9), mark("h-own-pred", 6)], you ? "Your card: today, going to" : "This card: today, going to"),
+    item([mark("cmp__ring", 9), mark("cmp__ring", 5.5)], roomName + ", average"));
+  box.append(key);
+  const statements = [...B.axes.map((ax, a) => ({ q: ax.q, a })), { q: B.feel.q, a: -1 }];
+  statements.forEach(({ q, a }, i) => {
+    const st = el("div", "cmp__q");
+    const head = el("p", "cmp__text");
+    head.append(el("span", "cmp__no", String(i + 1)), q);
+    const svg = S("svg", { class: "cmp__svg", height: H, "aria-hidden": "true" });
+    const y = H / 2;
+    S("line", { x1: "0%", x2: "100%", y1: y, y2: y, class: "h-axis" }, svg);
+    for (let s = 1; s <= B.steps; s++) S("circle", { cx: X(s), cy: y, r: 3.5, class: "h-step" }, svg);
+    const rt = a < 0 ? null : room.today[a], rp = a < 0 ? room.feel : room.prediction[a];
+    const ct = a < 0 ? null : card.today[a], cp = a < 0 ? card.feel : card.prediction[a];
+    if (ok(rt)) S("circle", { cx: X(rt), cy: y, r: 11, class: "cmp__ring" }, svg);
+    if (ok(rp)) S("circle", { cx: X(rp), cy: y, r: 7, class: "cmp__ring" }, svg);
+    if (ok(ct)) S("circle", { cx: X(ct), cy: y, r: 9, class: "h-own-today" }, svg);
+    if (ok(cp)) S("circle", { cx: X(cp), cy: y, r: 5.5, class: "h-own-pred" }, svg);
+    st.setAttribute("role", "img");
+    st.setAttribute("aria-label", q + " " + (a < 0 ? "Card " + fmt(cp) + ", room " + fmt(rp) : "Today: card " + fmt(ct) + ", room " + fmt(rt) + ". Going to: card " + fmt(cp) + ", room " + fmt(rp)) + ". Of 5, from Disagree to Agree.");
+    st.append(head, svg);
+    box.append(st);
+  });
+  const poles = el("div", "cmp__poles");
+  poles.append(el("span", "", B.axes[0].l), el("span", "", B.axes[0].r));
+  box.append(poles);
+  return box;
 }

@@ -6,7 +6,8 @@
 // colours are each card's key on connect/). Open a card to read it and the comments its holder wrote
 // (connect/), public once Maks has approved them (review.html; since 10 Dec). Replaces
 // the old Explore part of the booth's page (7 Dec).
-import { compose, titleOf } from "./compose.js";
+import { titleOf } from "./compose.js";
+import { reading } from "./reading.js";
 import { el } from "./dots.js";
 import { distribution, cardRows, keyline, ownCards } from "./hist.js";
 import { PLACES, talk, loadCards, detail, label, placeFor } from "./cards.js";
@@ -116,7 +117,7 @@ function open(c) {
   // how the card compares to its room, where "As read by the card reader" was (Maks, 11 Dec: 'remove
   // "as read by ...", place room comparison in this place')
   const r = roomFor(c, PLACES);
-  if (r) r.said.forEach(t => notes.append(el("p", "muted", t)));
+  if (r) notes.append(el("p", "muted", r.said.join(" ")));
   if (c.source === "rotterdam" || c.source === "booth") {
     if (c.source === "rotterdam") notes.append(el("p", "muted", "This card answered the earlier question wording on 2 Dec. It is shown on the statements for demonstration: a dot keeps its place, because each statement names what the right end meant then."));
     if (c.years) notes.append(el("p", "muted", "This card asked the years instead of the last row: " + c.years + " years."));
@@ -126,10 +127,7 @@ function open(c) {
   const met = talk.links.filter(l => l.includes(c.id)).map(l => PLACES[0].cards.find(x => x.id === (l[0] === c.id ? l[1] : l[0]))).filter(Boolean);
   if (met.length) notes.append(el("p", "muted", "Talked with " + met.map(label).join(", ") + ": their holders connected the two cards."));
   read.append(notes, cardRows(c, after(c)));
-  const text = compose(c);
-  const words = el("div", "stack stack--s text");
-  words.append(el("div", "kicker", "How this prediction might be interpreted"), el("p", "", text.today), el("p", "", text.prediction),
-    el("p", "", (text.priceLead ? text.priceLead + " " : "") + text.price));
+  const words = reading(c, "How this prediction might be interpreted");
   read.append(words, commentBox(c));
   body.append(read);
   dialog.append(head, body);

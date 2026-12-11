@@ -619,3 +619,12 @@ svg .cmp__shift { stroke: var(--ink); stroke-width: 2; }
   .cmp__poles { grid-template-columns: 1fr auto; }
   .cmp__poles span:first-child { grid-column: 1; }
 }
+/* the card and its room on one line per statement (connect/): the room's average as rings */
+svg .cmp__ring { fill: none; stroke: var(--ink-2); stroke-width: 1.5; }
+.cmp--pair { gap: var(--s4); }
+.cmp--pair .cmp__q { gap: 0; }
+.cmp--pair .cmp__poles { grid-template-columns: 1fr auto; }
+.cmp--pair .cmp__poles span:first-child { grid-column: 1; }
+.cmp__key { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s6); font-size: var(--t-small); color: var(--ink-2); }
+.cmp__keyitem { display: inline-flex; align-items: center; gap: var(--s1); }
+.cmp__keyitem svg:last-of-type { margin-right: var(--s2); }

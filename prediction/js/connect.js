@@ -31,10 +31,10 @@
 import { BOOTH as B } from "./content.js";
 import { el } from "./dots.js";
 import { cardRows } from "./hist.js";
-import { compose } from "./compose.js";
+import { reading } from "./reading.js";
 import { blankCard, fromRead, readAny, canvasOf, checkParts, COL } from "./cardcheck.js";
 import { loadCards, PLACES } from "./cards.js";
-import { compareBlock, full, roomFor } from "./rooms.js";
+import { pairBlock, full, roomFor } from "./rooms.js";
 import { API } from "../talk/config.js";
 import { FEELCOL } from "./piles.js";
 import { svg as qrSvg } from "./qr.js";
@@ -418,11 +418,7 @@ async function mine() {
 function madeOf(card) {
   const full = a => Array.isArray(a) && a.length === B.axes.length && a.every(v => v >= 1 && v <= B.steps);
   if (!full(card.today) || !full(card.prediction)) return null;
-  const t = compose(card);
-  return stack("stack--s text",
-    el("div", "kicker", "How your prediction might be interpreted"),
-    el("p", "", t.today), el("p", "", t.prediction),
-    el("p", "", (t.priceLead ? t.priceLead + " " : "") + t.price));
+  return reading(card, "How your prediction might be interpreted");
 }
 // the card against its room: the other cards from the same place (Maks, 11 Dec: "add info on how does a
 // card compares to the answers in the room"). Drawn once the cards are in; with fewer than three others
@@ -434,13 +430,13 @@ function roomOf(card) {
   box.hidden = true;
   roomsIn = roomsIn || loadCards();
   roomsIn.then(() => {
-    const r = roomFor(card, PLACES);
+    const r = roomFor(card, PLACES, true);
     if (!r) return;
     box.append(
       el("div", "kicker", "Your card and the room"),
       el("h2", "mid", r.where ? "Next to the other cards from " + r.where : "Next to every other card"),
-      ...r.said.map(t => el("p", "muted", t.replace("this card puts", "you put"))),
-      compareBlock([{ name: "Your card", ...card }, { name: r.name, ...r.room }]));
+      el("p", "", r.said.join(" ")),
+      pairBlock(card, r.room, r.name, true));
     box.hidden = false;
   }).catch(() => {});
   return box;

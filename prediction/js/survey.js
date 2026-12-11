@@ -9,7 +9,8 @@ import { BOOTH as B } from "./content.js";
 import { el, feelEnd } from "./dots.js";
 import { createScale } from "./scale.js";
 import { add, addEmail, validEmail } from "./store.js";
-import { complete, compose, titleOf } from "./compose.js";
+import { complete, titleOf } from "./compose.js";
+import { reading } from "./reading.js";
 import { rows, key } from "./rows.js";
 import { API } from "../talk/config.js";
 
@@ -348,11 +349,7 @@ function showResult(card, meta) {
     : stack("", stack("stack--s", el("div", "kicker", "Example, not sent"), el("h1", "big", meta.title)),
         el("p", "lead", meta.note), meta.preset != null ? presetChips(meta.preset) : null, actions);
 
-  const text = compose(card);
-  const words = stack("stack--s text",
-    el("div", "kicker", "How your prediction might be interpreted"),
-    el("h2", "big big--s", titleOf(card)),
-    el("p", "", text.today), el("p", "", text.prediction), el("p", "", (text.priceLead ? text.priceLead + " " : "") + text.price));
+  const words = reading(card, "How your prediction might be interpreted", el("h2", "big big--s", titleOf(card)));
   // a small note in context: where the text comes from
   const info = el("details", "info");
   info.append(el("summary", "", "How this text is made"));
