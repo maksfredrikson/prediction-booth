@@ -133,5 +133,8 @@ async function tick(first) {
 
 loadPlaces().then(p => { spots = p; }).catch(() => {}).finally(async () => {
   await tick(true);
+  // connect/ links to one card here (#c-<id>); the cards are drawn after loading, so go to it now
+  const at = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (at) at.scrollIntoView({ block: "start" });
   setInterval(() => { if (!document.hidden && token()) tick(false); }, EVERY);
 });

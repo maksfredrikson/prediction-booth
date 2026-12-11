@@ -134,6 +134,10 @@ function start() {
   if (m) { pending.set(m[1]); history.replaceState(null, "", location.pathname + location.search); }
   const s = saved.get();
   target = "own";
+  // connect/#theirs: the home page's "Connect with someone" opens on scanning their card
+  const toTheirs = location.hash === "#theirs";
+  if (toTheirs) history.replaceState(null, "", location.pathname + location.search);
+  if (s && toTheirs && !pending.get()) { target = "other"; dots = blank(); big = [null, null, null, null]; small = null; cur = null; via = "tap"; return scan(); }
   if (s) return pending.get() ? linkWith({ code: pending.get().code }) : mine();
   dots = blank(); big = [null, null, null, null]; small = null; cur = null; via = "tap";
   if (pending.get()) return codeFirst();
@@ -382,8 +386,8 @@ async function mine() {
     el("h2", "mid", "Connect with someone"),
     el("p", "muted", "Talking with someone who has a card? Scan it to connect the two. Then you both see each other's card in its sticker colours, with its comments, and the wall draws a line between your cards."),
     actions(button("Scan their card", "btn", () => { target = "other"; dots = blank(); big = [null, null, null, null]; small = null; cur = null; via = "tap"; scan(); }),
-      button("Show my code", "btn btn--plain", showCode),
-      links.length ? linkTo("Your connections (" + links.length + ")", "btn btn--plain") : null));
+      button("Show my code", "btn btn--plain", showCode)),
+    connected(links));
 
   const talkBox = stack("stack--s sec",
     el("h2", "mid", "Did this card start a conversation?"),
@@ -416,6 +420,25 @@ function madeOf(card) {
     el("p", "", (t.priceLead ? t.priceLead + " " : "") + t.price));
 }
 const linkTo = (text, cls) => { const a = el("a", cls, text); a.href = "connections.html"; return a; };
+// the cards this one is connected with, newest first, each opening on Your connections in its sticker
+// colours (Maks, 11 Dec: "i want to see list of connected cards when logged in on connect")
+function connected(links) {
+  const cards = links.filter(l => l.other).slice().reverse();
+  if (!cards.length) return null;
+  const grid = el("div", "cardgrid");
+  cards.forEach(l => {
+    const c = l.other;
+    const a = el("a", "cardtile");
+    a.href = "connections.html#c-" + encodeURIComponent(c.id);
+    a.append(cardRows(c, { small: true, feel: !!c.feel }), el("span", "cardtile__label", label(c)));
+    a.setAttribute("aria-label", "Connected card: " + label(c));
+    grid.append(a);
+  });
+  return stack("stack--s connected",
+    el("h3", "label", cards.length === 1 ? "Connected with 1 card" : "Connected with " + cards.length + " cards"),
+    grid,
+    actions(linkTo("Your connections", "btn btn--plain")));
+}
 
 // the holder's comment on their own card: held until Maks approves it, then public on the card
 function commentForm(card) {

@@ -40,11 +40,11 @@
     </div>
     <p class="lead">Cards that start conversations. Five statements on a paper card, each from disagree to agree: a big sticker for where the country is today, a small one for where you think it is going. The last, how hopeful you are, takes one sticker.</p>
     <div class="stack stack--s">
-      <div class="actions">
+      <div class="actions" id="heroActions">
         <a class="btn" href="connect/">Connect your card</a>
         <a class="btn btn--plain" href="prediction/wall.html">Open the wall</a>
       </div>
-      <p class="muted small read">Scan your card to read it. Scan someone else’s to connect. No names.</p>
+      <p class="muted small read" id="heroNote">Scan your card to read it. Scan someone else’s to connect. No names.</p>
     </div>
   </section>
 
@@ -83,6 +83,18 @@
   import { cardRows } from "./prediction/js/hist.js";
   const $ = id => document.getElementById(id);
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  // a phone that holds a card is asked to connect with someone (Maks, 11 Dec: "when i am logged in with my
+  // card I want to see call to connect others on home instead of default")
+  try {
+    if (JSON.parse(localStorage.getItem("talking-systems-card") || "null")?.token) {
+      const go = make("a", "btn", "Connect with someone");
+      go.href = "connect/#theirs";
+      const own = make("a", "btn btn--plain", "Your card");
+      own.href = "connect/";
+      $("heroActions").replaceChildren(go, own);
+      $("heroNote").textContent = "Talking with someone who has a card? Scan it to connect the two. Then you both see each other’s card in its sticker colours.";
+    }
+  } catch (e) {}
   const SHOWN = 24;       // the row holds this many cards; its last tile leads to all of them
   loadCards().then(() => {
     const all = PLACES[0], strip = $("strip");
