@@ -33,7 +33,7 @@ const SAVED = "talking-systems-booth-saved";    // [{id, no, place, at, state: w
 const NEXT = "talking-systems-booth-next";      // the next number this phone gives
 const PHONE_FROM = 501;
 const COLOURS = [["red", "Red", "#e8483b"], ["yellow", "Yellow", "#f4c22f"], ["green", "Green", "#3cae5c"],
-  ["blue", "Blue", "#3b80db"], ["pink", "Pink", "#f07db3"], ["white", "White", "#f3efe6"]];
+  ["blue", "Blue", "#3b80db"], ["white", "White", "#f3efe6"]];   // no pink sticker at the booth (Maks, 11 Dec)
 
 const screen = document.getElementById("screen");
 const params = new URLSearchParams(location.search);

@@ -49,7 +49,7 @@ const KEY = "talking-systems-card";                    // {token, card, now}: th
 const REPLIES = "prediction-booth-talk-replies";       // reply ids, so a reply can be deleted (as before)
 const PENDING = "talking-systems-pending-link";        // {code, at}: a code opened before this phone had a card
 const COLOURS = [["red", "Red", "#e8483b"], ["yellow", "Yellow", "#f4c22f"], ["green", "Green", "#3cae5c"],
-  ["blue", "Blue", "#3b80db"], ["pink", "Pink", "#f07db3"], ["white", "White", "#f3efe6"]];
+  ["blue", "Blue", "#3b80db"], ["white", "White", "#f3efe6"]];   // no pink sticker at the booth (Maks, 11 Dec)
 const TALK = [["none", "No"], ["one", "One"], ["several", "Several"]];
 const WHO = [["new", "Someone new"], ["little", "Someone I know a little"], ["well", "Someone I know well"]];
 const WISH = { yes: "Yes", partly: "Partly", no: "No" };
@@ -163,7 +163,7 @@ async function loadReader() {
     if (MOCK === "fail") throw new Error("mock: no card found");
     if (MOCK === "noanchor") return { ok: false, reason: "not-aligned", check: ["Q1", "Q2", "Q3", "Q4", "feel"] };
     return { ok: true, rows: { today: [2, 3, 2, 4], prediction: [4, 4, 4, 4], feel: 2 },
-      colours: { today: ["red", "blue", "yellow", "green"], prediction: ["pink", "pink", "white", "red"], feel: "blue" },
+      colours: { today: ["red", "blue", "yellow", "green"], prediction: ["yellow", "green", "white", "red"], feel: "blue" },
       check: MOCK === "unsure" ? ["Q4.today"] : [] };
   } };
   if (!reader) reader = import("./cardreader.js");
