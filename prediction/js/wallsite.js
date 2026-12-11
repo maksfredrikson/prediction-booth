@@ -117,7 +117,7 @@ function open(c) {
   // how the card compares to its room, where "As read by the card reader" was (Maks, 11 Dec: 'remove
   // "as read by ...", place room comparison in this place')
   const r = roomFor(c, PLACES);
-  if (r) notes.append(el("p", "muted", r.said.join(" ")));
+  if (r) notes.append(el("p", "muted", r.said.join(" ") + " " + r.scale));
   if (c.source === "rotterdam" || c.source === "booth") {
     if (c.source === "rotterdam") notes.append(el("p", "muted", "This card answered the earlier question wording on 2 Dec. It is shown on the statements for demonstration: a dot keeps its place, because each statement names what the right end meant then."));
     if (c.years) notes.append(el("p", "muted", "This card asked the years instead of the last row: " + c.years + " years."));

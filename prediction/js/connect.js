@@ -436,6 +436,7 @@ function roomOf(card) {
       el("div", "kicker", "Your card and the room"),
       el("h2", "mid", r.where ? "Next to the other cards from " + r.where : "Next to every other card"),
       el("p", "", r.said.join(" ")),
+      el("p", "muted small", r.scale),
       pairBlock(card, r.room, r.name, true));
     box.hidden = false;
   }).catch(() => {});

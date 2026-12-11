@@ -100,13 +100,18 @@ export function roomFor(card, places, you) {
   if (others.length < 3) { others = places[0].cards.filter(c => c.id !== card.id && full(c)); where = null; }
   if (others.length < 3) return null;
   const room = meanOf(others);
-  const lean = k => B.axes.reduce((d, _, a) => d + card[k][a] - room[k][a], 0) / B.axes.length;
+  // quantified (Maks, 11 Dec: "make comparison to the room quantified"): the average step over the
+  // four statements, the card's and the room's, and how many steps apart
+  const avg = v => v.reduce((s, x) => s + x, 0) / v.length;
   const them = where ? "the room" : "the others";
-  const say = (head, d) => head + (you ? "you " : "this card ") + (Math.abs(d) < 0.35
-    ? (you ? "see" : "sees") + " it much as " + them + " " + (where ? "does." : "do.")
-    : (you ? "lean" : "leans") + " more toward " + (d > 0 ? "agree" : "disagree") + " than " + them + ".");
-  const said = [say("Today ", lean("today")), say("Where it is going, ", lean("prediction"))];
-  return { where, others, room, said, name: where ? where + ", " + others.length + " other cards" : "Everyone else, " + others.length + " cards" };
+  const say = (head, k) => {
+    const x = avg(card[k]), y = avg(room[k]), d = Math.round((x - y) * 10) / 10;
+    return head + (you ? "you " : "this card ") + (you ? "are" : "is") + " at " + x.toFixed(1) + ", " + them + " at " + y.toFixed(1)
+      + (d === 0 ? ", the same." : ": " + Math.abs(d).toFixed(1) + (Math.abs(d) === 1 ? " step" : " steps") + " more toward " + (d > 0 ? "agree" : "disagree") + ".");
+  };
+  const said = [say("Today ", "today"), say("Where it is going, ", "prediction")];
+  const scale = "Averages over the four statements, from 1, disagree, to 5, agree.";
+  return { where, others, room, said, scale, name: where ? where + ", " + others.length + " other cards" : "Everyone else, " + others.length + " cards" };
 }
 
 // The card and its room on one line per statement: the card's today (halftone) and prediction (solid),
@@ -127,6 +132,12 @@ export function pairBlock(card, room, roomName, you) {
     head.append(el("span", "cmp__no", String(i + 1)), q);
     const svg = S("svg", { class: "cmp__svg", height: H, "aria-hidden": "true" });
     const y = H / 2;
+    // the numbers, next to the statement
+    const n1 = v => (ok(v) ? (Math.round(v * 10) / 10).toString() : "–");
+    const vals = a < 0
+      ? (you ? "You " : "Card ") + n1(card.feel) + " · room " + n1(room.feel)
+      : (you ? "You " : "Card ") + n1(card.today[a]) + " → " + n1(card.prediction[a]) + " · room " + n1(room.today[a]) + " → " + n1(room.prediction[a]);
+    head.append(el("span", "cmp__val", vals));
     S("line", { x1: "0%", x2: "100%", y1: y, y2: y, class: "h-axis" }, svg);
     for (let s = 1; s <= B.steps; s++) S("circle", { cx: X(s), cy: y, r: 3.5, class: "h-step" }, svg);
     const rt = a < 0 ? null : room.today[a], rp = a < 0 ? room.feel : room.prediction[a];
