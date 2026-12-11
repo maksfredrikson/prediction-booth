@@ -6,7 +6,6 @@
 // colours are each card's key on connect/). Open a card to read it and the comments its holder wrote
 // (connect/), public once Maks has approved them (review.html; since 10 Dec). Replaces
 // the old Explore part of the booth's page (7 Dec).
-import { titleOf } from "./compose.js";
 import { reading } from "./reading.js";
 import { el } from "./dots.js";
 import { distribution, cardRows, keyline, ownCards } from "./hist.js";
@@ -103,12 +102,15 @@ function open(c) {
 
   const head = el("div", "dialog-head");
   const t = el("div", "stack stack--s");
-  const h = el("h2", "big big--s", titleOf(c));
+  // the title is the card's number, the interpretation under it (Maks, 11 Dec: "I liked more when
+  // title was just number and interpretation below")
+  const h = el("h2", "big big--s", label(c));
   h.id = "card-title";
   // the date line: the pilot's date, or the booth's event and date ("ThingsCon, 11 Dec 2026")
   const at = placeFor(c);
   const when = !at || at.k === "online" ? "" : " · " + (at.pilot ? [at.date] : [(at.where || "").split(",")[0], at.date]).filter(Boolean).join(", ");
-  t.append(el("div", "kicker", label(c) + (yours.has(c.id) ? " · yours" : "") + when), h);
+  const line = [yours.has(c.id) ? "Yours" : "", when.replace(/^ · /, "")].filter(Boolean).join(" · ");
+  t.append(...(line ? [el("div", "kicker", line)] : []), h, reading(c, "How this prediction might be interpreted"));
   head.append(t, close);
 
   const body = el("div", "cardview cardview--nophoto");
@@ -127,8 +129,7 @@ function open(c) {
   const met = talk.links.filter(l => l.includes(c.id)).map(l => PLACES[0].cards.find(x => x.id === (l[0] === c.id ? l[1] : l[0]))).filter(Boolean);
   if (met.length) notes.append(el("p", "muted", "Talked with " + met.map(label).join(", ") + ": their holders connected the two cards."));
   read.append(notes, cardRows(c, after(c)));
-  const words = reading(c, "How this prediction might be interpreted");
-  read.append(words, commentBox(c));
+  read.append(commentBox(c));
   body.append(read);
   dialog.append(head, body);
   dialog.showModal();
