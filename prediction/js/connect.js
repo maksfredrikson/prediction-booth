@@ -418,7 +418,7 @@ function madeOf(card) {
   if (!full(card.today) || !full(card.prediction)) return null;
   const t = compose(card);
   return stack("stack--s text",
-    el("div", "kicker", "What the booth makes of it"),
+    el("div", "kicker", "How your prediction might be interpreted"),
     el("p", "", t.today), el("p", "", t.prediction),
     el("p", "", (t.priceLead ? t.priceLead + " " : "") + t.price));
 }

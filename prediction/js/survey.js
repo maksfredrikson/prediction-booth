@@ -350,7 +350,7 @@ function showResult(card, meta) {
 
   const text = compose(card);
   const words = stack("stack--s text",
-    el("div", "kicker", "What the booth makes of it"),
+    el("div", "kicker", "How your prediction might be interpreted"),
     el("h2", "big big--s", titleOf(card)),
     el("p", "", text.today), el("p", "", text.prediction), el("p", "", (text.priceLead ? text.priceLead + " " : "") + text.price));
   // a small note in context: where the text comes from

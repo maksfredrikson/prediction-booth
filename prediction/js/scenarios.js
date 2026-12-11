@@ -104,7 +104,7 @@ function open(n) {
   read.append(notes, cardRows(g.card));
   const text = compose(g.card);
   const words = el("div", "stack stack--s text");
-  words.append(el("div", "kicker", "What the booth makes of it"), el("p", "", text.today), el("p", "", text.prediction),
+  words.append(el("div", "kicker", "How this prediction might be interpreted"), el("p", "", text.today), el("p", "", text.prediction),
     el("p", "", (text.priceLead ? text.priceLead + " " : "") + text.price));
   const who = el("div", "stack stack--s");
   const links = el("p", "trend__cards");

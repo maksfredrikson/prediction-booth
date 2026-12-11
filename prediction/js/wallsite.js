@@ -128,7 +128,7 @@ function open(c) {
   read.append(notes, cardRows(c, after(c)));
   const text = compose(c);
   const words = el("div", "stack stack--s text");
-  words.append(el("div", "kicker", "What the booth makes of it"), el("p", "", text.today), el("p", "", text.prediction),
+  words.append(el("div", "kicker", "How this prediction might be interpreted"), el("p", "", text.today), el("p", "", text.prediction),
     el("p", "", (text.priceLead ? text.priceLead + " " : "") + text.price));
   read.append(words, commentBox(c));
   body.append(read);
